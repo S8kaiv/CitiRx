@@ -1012,6 +1012,11 @@ Route::middleware([
             ],
         )->name('research-participants.index');
 
+        Route::patch(
+            '/research-participants/cohorts/{cohort}/include',
+            [ResearchParticipantController::class, 'bulkInclude'],
+        )->whereUuid('cohort')->name('research-participants.bulk-include');
+
         Route::get(
             '/research-participants/{userId}/edit',
             [

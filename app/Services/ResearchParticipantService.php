@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Cohort;
 use App\Models\ResearchParticipant;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -129,6 +131,52 @@ class ResearchParticipantService
             });
 
         return $counts;
+    }
+
+    /** @return Collection<int, User> */
+    public function bulkCandidates(Cohort $cohort, bool $lock = false): Collection
+    {
+        return $cohort->students()
+            ->whereNotNull('email_verified_at')
+            ->whereDoesntHave('researchParticipant', fn (Builder $query) => $query
+                ->where('status', '!=', ResearchParticipant::STATUS_ELIGIBLE))
+            ->with('researchParticipant')
+            ->orderBy('user_id')
+            ->when($lock, fn ($query) => $query->lockForUpdate())
+            ->get();
+    }
+
+    /** @param Collection<int, User> $students */
+    public function bulkSnapshot(Collection $students): string
+    {
+        return hash('sha256', $students->map(
+            fn (User $student) => $student->user_id.':'.($student->researchParticipant?->lock_version ?? 0)
+        )->implode(','));
+    }
+
+    public function bulkInclude(User $administrator, Cohort $cohort, string $snapshot, string $reason): int
+    {
+        $this->assertAdministrator($administrator);
+
+        return DB::transaction(function () use ($administrator, $cohort, $snapshot, $reason): int {
+            $students = $this->bulkCandidates($cohort, lock: true);
+
+            if ($students->isEmpty() || ! hash_equals($this->bulkSnapshot($students), $snapshot)) {
+                throw new LogicException('The cohort preview changed. Review the current list before including students.');
+            }
+
+            foreach ($students as $student) {
+                $this->changeStatus(
+                    $administrator,
+                    $student->user_id,
+                    ResearchParticipant::STATUS_INCLUDED,
+                    $student->researchParticipant?->lock_version ?? 0,
+                    $reason,
+                );
+            }
+
+            return $students->count();
+        });
     }
 
     public function changeStatus(
