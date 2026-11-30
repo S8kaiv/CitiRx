@@ -10,6 +10,7 @@ class IndexResearchParticipantRequest extends AdminRequest
     public function rules(): array
     {
         return [
+            'bulk_preview' => ['sometimes', 'boolean'],
             'q' => [
                 'nullable',
                 'string',

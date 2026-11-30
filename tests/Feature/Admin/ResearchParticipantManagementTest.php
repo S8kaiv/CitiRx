@@ -323,3 +323,57 @@ test('audit data never contains the administrator password', function (): void {
         ->not->toContain('current_password')
         ->not->toContain('password');
 });
+
+test('bulk inclusion reviews a cohort and audits only its confirmed candidates', function (): void {
+    $admin = participantAdmin();
+    $cohort = participantCohort();
+    $first = participantStudent(['cohort_id' => $cohort->cohort_id]);
+    $second = participantStudent(['cohort_id' => $cohort->cohort_id]);
+    $unverified = participantStudent(['cohort_id' => $cohort->cohort_id, 'email_verified_at' => null]);
+    $deleted = participantStudent(['cohort_id' => $cohort->cohort_id]);
+    $deleted->delete();
+    $outsider = participantStudent();
+    $service = app(ResearchParticipantService::class);
+    $excluded = participantStudent(['cohort_id' => $cohort->cohort_id]);
+    $service->changeStatus($admin, $excluded->user_id, ResearchParticipant::STATUS_WITHDRAWN, 0, 'Recorded withdrawal under the protocol.');
+
+    $previewUrl = route('admin.research-participants.index', ['cohort_id' => $cohort->cohort_id, 'bulk_preview' => 1]);
+    $action = route('admin.research-participants.bulk-include', $cohort);
+    $preview = $this->actingAs($admin)->get($previewUrl)->assertOk();
+    $this->assertEqualsCanonicalizing(
+        [$first->user_id, $second->user_id],
+        $preview->viewData('bulkStudents')->modelKeys(),
+    );
+
+    $payload = [
+        'snapshot' => $preview->viewData('bulkSnapshot'),
+        'confirmed_eligibility' => '1',
+        'reason' => 'Approved study inclusion criteria verified for the reviewed list.',
+        'current_password' => 'password',
+    ];
+
+    $this->from($previewUrl)->patch($action, array_replace($payload, ['current_password' => 'wrong-password']))
+        ->assertSessionHasErrors('current_password');
+    $this->from($previewUrl)->patch($action, array_replace($payload, ['confirmed_eligibility' => '0']))
+        ->assertSessionHasErrors('confirmed_eligibility');
+
+    $this->actingAs($outsider)->patch($action, $payload)->assertForbidden();
+
+    $this->actingAs($admin)->patch($action, $payload)->assertSessionHasNoErrors()->assertSessionHas('status');
+    foreach ([$first, $second] as $student) {
+        $participant = $student->researchParticipant()->sole();
+        expect($participant->status)->toBe(ResearchParticipant::STATUS_INCLUDED);
+        $this->assertDatabaseHas('admin_audit_logs', [
+            'action' => 'research_participant.status_changed',
+            'target_id' => $participant->research_participant_id,
+            'admin_id' => $admin->user_id,
+        ]);
+    }
+
+    foreach ([$unverified, $deleted, $outsider] as $student) {
+        $this->assertDatabaseMissing('research_participants', ['user_id' => $student->user_id]);
+    }
+    expect($excluded->researchParticipant()->sole()->status)->toBe(ResearchParticipant::STATUS_WITHDRAWN);
+    $this->patch($action, $payload)->assertSessionHas('error');
+    expect(AdminAuditLog::query()->where('action', 'research_participant.status_changed')->count())->toBe(3);
+});

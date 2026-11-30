@@ -95,6 +95,68 @@
                 </div>
             </form>
 
+            @if ($selectedCohort)
+                <x-admin.panel id="bulk-participant-inclusion" title="Bulk inclusion">
+                    @if (session('status'))
+                        <p role="status" class="mb-3 text-sm text-ink">{{ session('status') }}</p>
+                    @endif
+
+                    @if (session('error'))
+                        <p role="alert" class="mb-3 text-sm text-ink">{{ session('error') }}</p>
+                    @endif
+
+                    @if ($errors->any())
+                        <ul role="alert" class="mb-3 list-disc pl-5 text-sm text-ink">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+
+                    @if ($bulkStudents === null)
+                        <x-ui.button variant="secondary" :href="route('admin.research-participants.index', [
+                            'cohort_id' => $selectedCohort->cohort_id,
+                            'bulk_preview' => 1,
+                        ])">
+                            Preview cohort inclusion
+                        </x-ui.button>
+                    @elseif ($bulkStudents->isEmpty())
+                        <p class="text-sm text-ink-muted">This cohort has no active, verified unregistered or eligible students to review.</p>
+                    @else
+                        <p class="text-sm font-bold text-ink">{{ $selectedCohort->cohort_name }} · {{ $bulkStudents->count() }} students</p>
+                        <p class="mt-1 text-sm text-ink-muted">Review the full cohort list below, including students outside the current results page.</p>
+                        <ul class="my-3 max-h-56 overflow-y-auto rounded-xl border border-line px-3 text-sm text-ink" tabindex="0" aria-label="Students in the bulk inclusion preview">
+                            @foreach ($bulkStudents->sortBy([['last_name', 'asc'], ['first_name', 'asc']]) as $student)
+                                <li class="border-b border-line py-2 last:border-0">
+                                    {{ $student->fullName() }} <span class="text-ink-muted">· {{ $student->email }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+
+                        <form method="POST" action="{{ route('admin.research-participants.bulk-include', $selectedCohort) }}" class="grid max-w-2xl gap-3">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="snapshot" value="{{ $bulkSnapshot }}">
+                            <label class="flex items-start gap-2 text-sm text-ink">
+                                <input type="checkbox" name="confirmed_eligibility" value="1" required class="mt-1">
+                                <span>I confirmed that every student listed meets the approved study inclusion criteria.</span>
+                            </label>
+                            <label class="grid gap-1 text-sm font-semibold text-ink">
+                                Documented reason
+                                <textarea name="reason" required minlength="10" maxlength="500" rows="2" class="rounded-xl border-line bg-surface text-ink">{{ old('reason') }}</textarea>
+                            </label>
+                            <label class="grid gap-1 text-sm font-semibold text-ink">
+                                Current password
+                                <input type="password" name="current_password" autocomplete="current-password" required class="rounded-xl border-line bg-surface text-ink">
+                            </label>
+                            <div>
+                                <x-ui.button type="submit">Include {{ $bulkStudents->count() }} students</x-ui.button>
+                            </div>
+                        </form>
+                    @endif
+                </x-admin.panel>
+            @endif
+
             <div class="overflow-x-auto rounded-3xl border-2 border-slate-200 bg-white shadow-sm">
                 <div class="rx-admin-table-scroll" role="region" aria-label="Scrollable data table" tabindex="0">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">

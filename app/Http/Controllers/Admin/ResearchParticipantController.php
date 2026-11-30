@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\BulkIncludeResearchParticipantsRequest;
 use App\Http\Requests\Admin\IndexResearchParticipantRequest;
 use App\Http\Requests\Admin\UpdateResearchParticipantRequest;
 use App\Models\AdminAuditLog;
@@ -30,7 +31,17 @@ class ResearchParticipantController extends Controller
             'account_status' => 'active',
         ], $request->validated());
 
+        $selectedCohort = isset($filters['cohort_id'])
+            ? Cohort::query()->find($filters['cohort_id'])
+            : null;
+        $bulkStudents = $selectedCohort && $request->boolean('bulk_preview')
+            ? $this->participants->bulkCandidates($selectedCohort)
+            : null;
+
         return view('admin.research-participants.index', [
+            'selectedCohort' => $selectedCohort,
+            'bulkStudents' => $bulkStudents,
+            'bulkSnapshot' => $bulkStudents === null ? null : $this->participants->bulkSnapshot($bulkStudents),
             'participants' => $this->participants->paginate(
                 $filters,
             ),
@@ -43,6 +54,29 @@ class ResearchParticipantController extends Controller
                 ->get(),
             'filters' => $filters,
         ]);
+    }
+
+    public function bulkInclude(
+        BulkIncludeResearchParticipantsRequest $request,
+        Cohort $cohort,
+    ): RedirectResponse {
+        try {
+            $count = $this->participants->bulkInclude(
+                $request->user(),
+                $cohort,
+                $request->validated('snapshot'),
+                $request->validated('reason'),
+            );
+        } catch (LogicException $exception) {
+            return redirect()->route('admin.research-participants.index', [
+                'cohort_id' => $cohort->cohort_id,
+                'bulk_preview' => 1,
+            ])->with('error', $exception->getMessage());
+        }
+
+        return redirect()->route('admin.research-participants.index', [
+            'cohort_id' => $cohort->cohort_id,
+        ])->with('status', "Included {$count} students in official analysis and audited each change.");
     }
 
     public function edit(string $userId): View
