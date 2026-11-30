@@ -202,7 +202,7 @@ class MicroPearl extends Model
 
     public function flashcards(): array
     {
-        $cards =[];
+        $cards = [];
 
         foreach ($this->recall_prompts ?? [] as $prompt) {
             $question = $prompt['question'] ?? null;

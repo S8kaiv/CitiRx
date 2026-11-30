@@ -10,8 +10,8 @@ use App\Services\PracticeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\View\View;
 use InvalidArgumentException;
 use LogicException;
 use RuntimeException;
@@ -19,6 +19,7 @@ use RuntimeException;
 class RxVaultController extends Controller
 {
     private const CARDS_PER_SUBJECT = 2;
+
     private const SUBJECTS_PER_PAGE = 3;
 
     private const QUESTION_RELATIONS = [
@@ -95,8 +96,7 @@ class RxVaultController extends Controller
             ->orderBy($entries->getModel()->getKeyName());
 
         $forDomain = fn (TosDomain $domain): Builder => (clone $entries)
-            ->whereHas('question.competency', fn (Builder $competency) =>
-                $competency->where('domain_id', $domain->domain_id)
+            ->whereHas('question.competency', fn (Builder $competency) => $competency->where('domain_id', $domain->domain_id)
             );
 
         $matchingDomains = $visibleDomains

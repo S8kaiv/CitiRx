@@ -21,6 +21,7 @@ use App\Http\Controllers\Dean\WorkspaceController;
 use App\Http\Controllers\DiagnosticController;
 use App\Http\Controllers\FacultyDashboardController;
 use App\Http\Controllers\FacultyInterventionController;
+use App\Http\Controllers\FlashcardController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\MicroPearlController;
 use App\Http\Controllers\MockBoardController;
@@ -32,7 +33,6 @@ use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\ReadinessController;
 use App\Http\Controllers\ResearchFormEditorController;
 use App\Http\Controllers\RxVaultController;
-use App\Http\Controllers\FlashcardController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 

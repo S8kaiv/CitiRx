@@ -2,6 +2,7 @@
 
 use App\Models\MicroPearl;
 use App\Models\TosCompetency;
+use App\Models\TosDomain;
 use App\Models\User;
 use Database\Seeders\TosSeeder;
 use Illuminate\Support\Str;
@@ -490,7 +491,7 @@ it('organizes published flashcards by domain and shows one card at a time', func
 
     $subject = $first->competency;
     $domain = $subject->domain;
-    $otherDomain = \App\Models\TosDomain::query()->whereKeyNot($domain->getKey())->firstOrFail();
+    $otherDomain = TosDomain::query()->whereKeyNot($domain->getKey())->firstOrFail();
     $subjectUrl = route('flashcards.subject', [$domain, $subject]);
 
     $student = User::factory()->create(['role' => 'student']);
