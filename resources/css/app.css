@@ -297,8 +297,6 @@ html:fullscreen {
 
     html {
         min-height: 100%;
-        background: rgb(var(--color-canvas));
-        scrollbar-gutter: stable;
     }
 
     body {
@@ -4898,5 +4896,142 @@ body.theme-solar .theme-environment {
 @media (prefers-reduced-motion: no-preference) {
     .admin-disclosure > summary:not(:focus-visible) > svg {
         transition: transform 150ms var(--ease-out);
+    }
+}
+
+.flashcard {
+    perspective: 1800px;
+}
+
+.flashcard-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    transform: rotateY(0deg);
+    transform-style: preserve-3d;
+}
+
+.flashcard-face {
+    grid-area: 1 / 1;
+    min-width: 0;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
+
+.flashcard-front {
+    transform: rotateY(0deg);
+}
+
+.flashcard-back,
+.flashcard[aria-pressed="true"] .flashcard-inner {
+    transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .flashcard-animate .flashcard-inner {
+        transition: transform 200ms cubic-bezier(0.77, 0, 0.175, 1);
+    }
+}
+
+.role-student main .ui-button.practice-cta {
+    min-height: 3.5rem;
+    min-width: 11rem;
+    gap: 0.75rem;
+    justify-content: flex-start;
+    padding: 0.625rem 1.25rem;
+    border-radius: 1rem;
+    font-size: 1rem;
+}
+
+.practice-cta-icon {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    place-items: center;
+}
+
+#practice-setup-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+#practice-setup-dialog > div {
+    width: 100%;
+    flex: none;
+    margin: auto;
+    border-bottom: 5px solid color-mix(in srgb, rgb(var(--color-surface)) 72%, black);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.16),
+        0 14px 32px rgb(0 0 0 / 0.24);
+}
+
+@supports (transition-behavior: allow-discrete) and (overlay: auto) {
+    #practice-setup-dialog {
+        transition:
+            display 200ms allow-discrete,
+            overlay 200ms allow-discrete;
+    }
+
+    #practice-setup-dialog > div,
+    #practice-setup-dialog::backdrop {
+        opacity: 0;
+        transition: opacity 200ms var(--ease-out);
+    }
+
+    #practice-setup-dialog[open] > div,
+    #practice-setup-dialog[open]::backdrop {
+        opacity: 1;
+        transition-duration: 500ms;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        #practice-setup-dialog > div {
+            transform: scale(0.96);
+            transition:
+                opacity 200ms var(--ease-out),
+                transform 200ms var(--ease-out);
+        }
+
+        #practice-setup-dialog[open] > div {
+            transform: scale(1);
+        }
+    }
+
+    @starting-style {
+        #practice-setup-dialog[open] > div,
+        #practice-setup-dialog[open]::backdrop {
+            opacity: 0;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            #practice-setup-dialog[open] > div {
+                transform: scale(0.96);
+            }
+        }
+    }
+}
+
+/* Student controls without a dedicated press animation. */
+.role-student :where(.ui-button-secondary, .ui-button-danger):not(:disabled, [aria-disabled="true"], [class*="active:translate"]) {
+    box-shadow: 0 3px 0 rgb(var(--color-line-strong));
+}
+
+.role-student :is(.ui-button-secondary, .ui-button-danger):active:not(:disabled, [aria-disabled="true"], [class*="active:translate"]) {
+    box-shadow: 0 1px 0 rgb(var(--color-line-strong));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .role-student :is(button, input[type="button"], input[type="submit"], input[type="reset"], summary, [role="button"], a.ui-button, a.student-action):active:not(:disabled, [aria-disabled="true"], .btn-press, .ui-button-primary, [class*="active:translate"]) {
+        translate: 0 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .role-student .btn-press {
+        transition: none;
+    }
+
+    .role-student :is(main, .ui-page-header-actions) .btn-press:active:not(:disabled) {
+        transform: none;
     }
 }

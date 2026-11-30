@@ -24,7 +24,7 @@
                         <dd class="mt-1 break-all text-sm font-bold text-slate-900">{{ $managedUser->email }}</dd>
                     </div>
                     <div class="rounded-2xl border-2 border-slate-100 bg-slate-50 p-3.5">
-                        <dt class="text-[10px] font-extrabold uppercase tracking-wider text-muted-ink">Email status</dt>
+                        <dt class="text-[10px] font-extrabold uppercase tracking-wider text-muted-ink">Email Status</dt>
                         <dd class="mt-1 text-sm font-bold {{ $managedUser->email_verified_at ? 'text-emerald-700' : 'text-amber-700' }}">
                             {{ $managedUser->email_verified_at ? 'Verified' : 'Unverified' }}
                         </dd>
@@ -72,7 +72,7 @@
                         <p class="text-sm text-danger-ink">{{ $message }}</p>
                     @enderror
 
-                    <x-ui.button type="submit">Verify email</x-ui.button>
+                    <x-ui.button type="submit">Verify Email</x-ui.button>
                 </form>
             @endif
 

@@ -97,6 +97,14 @@
                         Active Recall
                     </h2>
 
+                    @if (auth()->user()?->role === 'student' && $pearl->flashcards() !== [])
+                        <div class="mt-3">
+                            <x-ui.button variant="secondary" :href="route('flashcards.show', $pearl)">
+                                Study flashcards
+                            </x-ui.button>
+                        </div>
+                    @endif
+
                     <div class="mt-4 space-y-3">
                         @foreach ($pearl->recall_prompts as $prompt)
                             @php

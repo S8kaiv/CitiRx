@@ -1,167 +1,203 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-ui.page-header title="Micro Pearls" description="Short, reviewed lessons for focused PhLE recall" />
+        <x-ui.page-header title="Micro Pearls" />
     </x-slot>
 
-    <div class="pt-6 pb-8">
-        <div class="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8">
+    @php
+        $selectedDomain = $domains->firstWhere('domain_id', $filters['domain_id']);
+        $competencyDomains = $selectedDomain
+            ? $domains->where('domain_id', $selectedDomain->domain_id)
+            : $domains;
 
-            <form method="GET" action="{{ route('pearls.index') }}"
-                class="rounded-3xl border-2 border-b-4 border-slate-200 bg-white p-5">
-                <div class="grid gap-4 md:grid-cols-3">
-                    <div>
-                        <label for="pearl-search"
-                            class="mb-1 block font-display text-xs font-bold uppercase tracking-wider text-slate-600">
-                            Search
-                        </label>
+        $searchParameters = $filters['q'] !== '' ? ['q' => $filters['q']] : [];
+        $hasFilters = $searchParameters !== []
+            || $filters['domain_id'] !== null
+            || $filters['competency_id'] !== null;
 
-                        <input id="pearl-search" type="search" name="q" value="{{ $filters['q'] }}"
-                            maxlength="100" placeholder="Search a topic or keyword"
-                            class="w-full rounded-2xl border-2 border-slate-200 text-sm focus:border-primary focus:ring-primary">
-                    </div>
+        $resultsTitle = $searchParameters !== []
+            ? 'Search results'
+            : ($selectedDomain?->domain_name ?? 'All pearls');
 
-                    <div>
-                        <label for="domain-filter"
-                            class="mb-1 block font-display text-xs font-bold uppercase tracking-wider text-slate-600">
-                            Domain
-                        </label>
+        $total = $pearls->total();
+        $allCount = $domainCounts->sum();
 
-                        <select id="domain-filter" name="domain_id"
-                            onchange="
-                                this.form.elements['competency_id'].value = '';
-                                this.form.submit();
-                            "
-                            class="mt-2 w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-primary focus:ring-primary">
-                            <option value="">
-                                All domains
-                            </option>
+        $items = collect([[
+            'name' => 'All pearls',
+            'url' => route('pearls.index', $searchParameters),
+            'count' => number_format($allCount).' '.\Illuminate\Support\Str::plural('pearl', $allCount),
+            'selected' => $selectedDomain === null,
+        ]])->concat($domains->map(function ($domain) use ($domainCounts, $searchParameters, $selectedDomain) {
+            $count = (int) $domainCounts->get($domain->domain_id, 0);
 
-                            @foreach ($domains as $domain)
-                                <option value="{{ $domain->domain_id }}" @selected((string) $filters['domain_id'] === (string) $domain->domain_id)>
-                                    Domain {{ $domain->domain_number }}
-                                    — {{ $domain->domain_name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+            return [
+                'name' => $domain->domain_name,
+                'url' => route('pearls.index', $searchParameters + ['domain_id' => $domain->domain_id]),
+                'count' => number_format($count).' '.\Illuminate\Support\Str::plural('pearl', $count),
+                'selected' => $selectedDomain?->is($domain) ?? false,
+            ];
+        }));
+    @endphp
 
-                    <div>
-                        <label for="competency-filter" class="block text-sm font-semibold text-slate-700">
-                            Competency
-                        </label>
+    <div class="mx-auto max-w-7xl px-4 pb-8 pt-6 sm:px-6 lg:px-8">
+        <div class="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[21.5rem_minmax(0,1fr)]">
+            <x-ui.domain-picker
+                title="Browse by domain"
+                hint="Choose a domain to filter Micro Pearls."
+                :items="$items"
+                :current="$selectedDomain?->domain_name ?? 'All pearls'"
+                icon="pearls"
+            />
 
-                        @php
-                            $competencyDomains =
-                                $filters['domain_id'] === null
-                                    ? $domains
-                                    : $domains->whereStrict('domain_id', (int) $filters['domain_id']);
-                        @endphp
+            <div class="min-w-0 space-y-4">
+                <div class="rounded-2xl border border-line bg-surface p-3 shadow-[0_5px_0_rgb(var(--color-line))] sm:p-4">
+                    <form method="GET" action="{{ route('pearls.index') }}"
+                        role="search" aria-label="Search Micro Pearls" class="space-y-3">
+                        @if ($filters['domain_id'] !== null)
+                            <input type="hidden" name="domain_id" value="{{ $filters['domain_id'] }}">
+                        @endif
 
-                        <select id="competency-filter" name="competency_id" onchange="this.form.submit()"
-                            class="mt-2 w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-primary focus:ring-primary">
-                            <option value="">
-                                All competencies
-                            </option>
-
-                            @foreach ($competencyDomains as $domain)
-                                <optgroup label="{{ $domain->domain_name }}">
-                                    @foreach ($domain->competencies as $competency)
-                                        <option value="{{ $competency->competency_id }}" @selected((string) $filters['competency_id'] === (string) $competency->competency_id)>
-                                            {{ $competency->competency_code }}
-                                            — {{ $competency->title }}
-                                        </option>
-                                    @endforeach
-                                </optgroup>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="mt-4 flex flex-wrap items-center gap-3">
-                    <button type="submit"
-                        class="rounded-2xl border-2 border-b-4 border-primary-dark bg-primary px-5 py-2.5 font-display text-sm font-bold text-white transition hover:-translate-y-0.5">
-                        Apply Filters
-                    </button>
-
-                    <a href="{{ route('pearls.index') }}"
-                        class="rounded-2xl border-2 border-b-4 border-slate-200 bg-white px-5 py-2.5 font-display text-sm font-bold text-slate-700 transition hover:bg-slate-50">
-                        Clear
-                    </a>
-
-                    <span class="ml-auto text-sm font-semibold text-ink-muted">
-                        {{ $pearls->total() }}
-                        {{ \Illuminate\Support\Str::plural('pearl', $pearls->total()) }}
-                    </span>
-                </div>
-            </form>
-
-            @if ($pearls->isEmpty())
-                <section class="rounded-3xl border-2 border-b-4 border-slate-200 bg-white p-10 text-center">
-                    <div class="flex justify-center text-primary-ink" aria-hidden="true">
-                        <x-admin.icon name="pearls" class="h-10 w-10" />
-                    </div>
-
-                    <h2 class="mt-4 font-display text-xl font-extrabold text-slate-900">
-                        No published pearls found
-                    </h2>
-
-                    <p class="mx-auto mt-2 max-w-lg text-sm text-ink-muted">
-                        Try clearing the filters. If the library is still empty,
-                        its lessons may still be awaiting content review.
-                    </p>
-                </section>
-            @else
-                <div class="grid gap-5 md:grid-cols-2">
-                    @foreach ($pearls as $pearl)
-                        <article class="flex flex-col rounded-3xl border-2 border-b-4 border-slate-200 bg-white p-6">
-                            <div class="flex flex-wrap items-center gap-2 text-xs">
-                                <span
-                                    class="rounded-full bg-primary-tint px-3 py-1 font-display font-bold text-primary">
-                                    {{ $pearl->competency->competency_code }}
-                                </span>
-
-                                <span class="text-ink-muted">
-                                    Domain {{ $pearl->competency->domain->domain_number }}
-                                </span>
-
-                                @if ($pearl->is_ai_generated)
-                                    <span class="rounded-full bg-info-tint px-3 py-1 font-display font-bold text-info-ink">
-                                        AI-assisted · reviewed
-                                    </span>
-                                @endif
+                        <div class="flex items-stretch gap-2">
+                            <div class="relative min-w-0 flex-1">
+                                <label for="pearl-search" class="sr-only">Search Micro Pearls</label>
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round"
+                                    class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary-ink">
+                                    <circle cx="10.5" cy="10.5" r="6.5" />
+                                    <path d="m16 16 4 4" />
+                                </svg>
+                                <input id="pearl-search" type="search" name="q" value="{{ $filters['q'] }}"
+                                    maxlength="100" placeholder="Search topics, keywords, or codes"
+                                    class="min-h-11 w-full rounded-xl border border-line-strong bg-surface-2 py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:ring-primary">
                             </div>
 
-                            <h2 class="mt-4 font-display text-xl font-extrabold leading-snug text-slate-900">
-                                {{ $pearl->title }}
-                            </h2>
+                            <button type="submit"
+                                class="mb-1 min-h-11 shrink-0 rounded-xl border border-line-strong bg-primary-tint px-3 text-sm font-bold text-primary-ink shadow-[0_4px_0_rgb(var(--color-line-strong))] hover:bg-surface-2 active:translate-y-[3px] active:shadow-[0_1px_0_rgb(var(--color-line-strong))] sm:px-4">
+                                Search
+                            </button>
+                        </div>
 
-                            <p class="mt-2 text-xs font-semibold text-ink-muted">
-                                {{ $pearl->competency->title }}
-                                · about {{ $pearl->estimated_read_seconds }} seconds
-                            </p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label for="pearl-competency" class="sr-only">Competency</label>
+                            <select id="pearl-competency" name="competency_id" onchange="this.form.requestSubmit()"
+                                class="min-h-11 w-full rounded-xl border border-line-strong bg-surface-2 py-2 pl-3 pr-8 text-sm text-ink focus:border-primary focus:ring-primary sm:w-80">
+                                <option value="">All competencies</option>
+                                @foreach ($competencyDomains as $domain)
+                                    <optgroup label="{{ $domain->domain_name }}">
+                                        @foreach ($domain->competencies as $competency)
+                                            <option value="{{ $competency->competency_id }}"
+                                                @selected($filters['competency_id'] === $competency->competency_id)>
+                                                {{ $competency->competency_code }} — {{ $competency->title }}
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </select>
 
-                            <p class="mt-4 flex-1 text-sm leading-7 text-slate-700">
-                                {{ \Illuminate\Support\Str::limit($pearl->mnemonic_summary, 190) }}
-                            </p>
-
-                            <a href="{{ route('pearls.show', $pearl) }}"
-                                class="mt-5 inline-flex items-center justify-center rounded-2xl border-2 border-b-4 border-primary-dark bg-primary px-4 py-2.5 font-display text-sm font-bold text-white transition hover:-translate-y-0.5">
-                                Read Pearl
-                            </a>
-                        </article>
-                    @endforeach
+                            @if ($hasFilters)
+                                <a href="{{ route('pearls.index') }}"
+                                    class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-primary-ink hover:underline">
+                                    Clear filters
+                                </a>
+                            @endif
+                        </div>
+                    </form>
                 </div>
 
-                <div>
-                    {{ $pearls->links() }}
-                </div>
-            @endif
+                <section aria-labelledby="pearl-results-title"
+                    class="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_5px_0_rgb(var(--color-line))]">
+                    <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                        <h2 id="pearl-results-title" class="font-display text-sm font-extrabold text-ink">{{ $resultsTitle }}</h2>
+                        <p class="shrink-0 text-xs tabular-nums text-ink-muted sm:text-sm">
+                            @if ($pearls->hasPages() && $pearls->isNotEmpty())
+                                {{ number_format($pearls->firstItem()) }}–{{ number_format($pearls->lastItem()) }} of
+                            @endif
+                            {{ number_format($total) }} {{ \Illuminate\Support\Str::plural('pearl', $total) }}
+                        </p>
+                    </div>
 
-            <div class="text-center">
-                <a href="{{ route('dashboard') }}"
-                    class="inline-flex min-h-11 items-center font-display text-sm font-bold text-primary-ink hover:underline">
-                    Back to Dashboard
-                </a>
+                    @if ($pearls->isEmpty())
+                        <div class="border-t border-line px-4 py-6 sm:px-5">
+                            <p class="font-display text-sm font-bold text-ink">No published pearls found</p>
+
+                            @if ($hasFilters)
+                                <p class="mt-1 text-sm text-ink-muted">Try a shorter search or clear your filters.</p>
+                            @endif
+
+                            @if ($pearls->currentPage() > 1 && $total > 0)
+                                <a href="{{ $pearls->url(1) }}" class="mt-3 inline-block text-sm font-semibold text-primary-ink hover:underline">
+                                    Go to the first page
+                                </a>
+                            @endif
+                        </div>
+                    @else
+                        <ul class="divide-y divide-line border-t border-line">
+                            @foreach ($pearls as $pearl)
+                                <li>
+                                    <a href="{{ route('pearls.show', $pearl) }}"
+                                        class="group flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5">
+                                        <span class="hidden w-14 shrink-0 rounded-md bg-primary-tint px-1 py-1 text-center text-xs font-bold text-primary-ink sm:inline-block">
+                                            {{ $pearl->competency->competency_code }}
+                                        </span>
+
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block break-words font-display text-sm font-bold leading-snug text-ink">
+                                                {{ $pearl->title }}
+                                            </span>
+                                            <span class="mt-1 block text-xs leading-snug text-ink-muted">
+                                                <span class="sm:hidden">{{ $pearl->competency->competency_code }} · </span>
+                                                {{ $pearl->competency->title }}
+                                                @if ($pearl->is_ai_generated)
+                                                    · AI-assisted, human-reviewed
+                                                @endif
+                                            </span>
+                                        </span>
+
+                                        @if ($pearl->estimated_read_seconds > 0)
+                                            <span class="shrink-0 text-xs tabular-nums text-ink-muted">
+                                                @if ($pearl->estimated_read_seconds < 60)
+                                                    {{ $pearl->estimated_read_seconds }} sec
+                                                @else
+                                                    ~{{ (int) round($pearl->estimated_read_seconds / 60) }} min
+                                                @endif
+                                            </span>
+                                        @endif
+
+                                        <span aria-hidden="true" class="mb-1 shrink-0 rounded-lg border border-primary-ink/25 bg-primary-tint px-2 py-1.5 text-xs font-bold text-primary-ink shadow-[0_4px_0_rgb(var(--color-line-strong))] group-active:translate-y-[3px] group-active:shadow-[0_1px_0_rgb(var(--color-line-strong))] motion-safe:transition-[transform,box-shadow] motion-safe:duration-100">
+                                            Read
+                                        </span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+
+                        @if ($pearls->hasPages())
+                            <nav aria-label="Micro Pearls results pages"
+                                class="grid grid-cols-3 items-center gap-2 border-t border-line px-4 py-3 text-sm sm:px-5">
+                                @if ($pearls->onFirstPage())
+                                    <span class="justify-self-start px-2 py-2 text-ink-muted opacity-60" aria-disabled="true">Previous</span>
+                                @else
+                                    <a href="{{ $pearls->previousPageUrl() }}" rel="prev"
+                                        class="mb-1 inline-flex min-h-11 items-center justify-self-start rounded-lg border border-line bg-surface-2 px-2 font-semibold text-ink shadow-[0_4px_0_rgb(var(--color-line-strong))] hover:bg-primary-tint active:translate-y-[3px] active:shadow-[0_1px_0_rgb(var(--color-line-strong))] sm:px-3">
+                                        Previous
+                                    </a>
+                                @endif
+
+                                <span class="text-center text-xs tabular-nums text-ink-muted sm:text-sm">
+                                    Page {{ $pearls->currentPage() }} of {{ $pearls->lastPage() }}
+                                </span>
+
+                                @if ($pearls->hasMorePages())
+                                    <a href="{{ $pearls->nextPageUrl() }}" rel="next"
+                                        class="mb-1 inline-flex min-h-11 items-center justify-self-end rounded-lg border border-line bg-surface-2 px-2 font-semibold text-ink shadow-[0_4px_0_rgb(var(--color-line-strong))] hover:bg-primary-tint active:translate-y-[3px] active:shadow-[0_1px_0_rgb(var(--color-line-strong))] sm:px-3">
+                                        Next
+                                    </a>
+                                @else
+                                    <span class="justify-self-end px-2 py-2 text-ink-muted opacity-60" aria-disabled="true">Next</span>
+                                @endif
+                            </nav>
+                        @endif
+                    @endif
+                </section>
             </div>
         </div>
     </div>

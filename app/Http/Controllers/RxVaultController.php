@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AssessmentSession;
 use App\Models\QuestionBookmark;
 use App\Models\RxVault;
+use App\Models\TosDomain;
 use App\Services\PracticeService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use LogicException;
@@ -15,7 +18,9 @@ use RuntimeException;
 
 class RxVaultController extends Controller
 {
-    private const PAGE_SIZE = 12;
+    private const CARDS_PER_SUBJECT = 2;
+
+    private const SUBJECTS_PER_PAGE = 3;
 
     private const QUESTION_RELATIONS = [
         'question.correctChoice',
@@ -28,93 +33,127 @@ class RxVaultController extends Controller
 
     public function index(Request $request): View
     {
-        $user = $request->user();
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:200'],
+            'domain' => ['nullable', 'integer', 'exists:tos_domains,domain_id'],
+            'sort' => ['nullable', 'in:recent,closest'],
+        ]);
 
-        $requestedTab = $request->query(
-            'tab',
-            PracticeService::MODE_MISTAKES
-        );
+        $isMistakes = $request->query('tab') !== PracticeService::MODE_BOOKMARKS;
+        $activeTab = $isMistakes
+            ? PracticeService::MODE_MISTAKES
+            : PracticeService::MODE_BOOKMARKS;
 
-        $activeTab = in_array(
-            $requestedTab,
-            PracticeService::DRILL_MODES,
-            true
-        )
-            ? $requestedTab
-            : PracticeService::MODE_MISTAKES;
+        $search = trim($filters['q'] ?? '');
+        $domainId = $filters['domain'] ?? null;
+        $sort = $isMistakes ? ($filters['sort'] ?? 'recent') : 'recent';
+        $userId = $request->user()->user_id;
 
-        $vaultQuery = RxVault::query()
-            ->where('user_id', $user->user_id);
+        $mistakes = RxVault::query()
+            ->where('user_id', $userId)
+            ->where('is_cleared', false);
 
-        $bookmarkQuery = QuestionBookmark::query()
-            ->where('user_id', $user->user_id);
+        $bookmarks = QuestionBookmark::query()->where('user_id', $userId);
 
-        /*
-         * Counts remain lightweight while only the active
-         * tab's complete records are loaded.
-         */
-        $activeCount = (clone $vaultQuery)
-            ->where('is_cleared', false)
-            ->count();
+        $activeCount = $mistakes->count();
+        $bookmarksCount = $bookmarks->count();
+        $entries = $isMistakes ? $mistakes : $bookmarks;
 
-        $clearedCount = (clone $vaultQuery)
-            ->where('is_cleared', true)
-            ->count();
+        $entries->whereHas('question', function (Builder $question) use ($search, $domainId): void {
+            $question->whereHas('competency.domain', function (Builder $domain) use ($domainId): void {
+                if ($domainId !== null) {
+                    $domain->whereKey($domainId);
+                }
+            });
 
-        $bookmarksCount =
-            (clone $bookmarkQuery)->count();
+            if ($search !== '') {
+                $term = '%'.$search.'%';
 
-        $grouped = collect();
-        $groupedBookmarks = collect();
+                $question->where(function (Builder $match) use ($term): void {
+                    $match->whereLike('question_text', $term)
+                        ->orWhereHas('competency', function (Builder $competency) use ($term): void {
+                            $competency->whereLike('title', $term);
+                        });
+                });
+            }
+        });
 
-        if (
-            $activeTab
-            === PracticeService::MODE_MISTAKES
-        ) {
-            $records = (clone $vaultQuery)
-                ->where('is_cleared', false)
-                ->with(self::QUESTION_RELATIONS)
-                ->latest('added_at')
-                ->simplePaginate(self::PAGE_SIZE)
-                ->withQueryString();
-
-            $grouped = $this->groupByDomain(
-                $records->getCollection()
-            );
-        } else {
-            $records = (clone $bookmarkQuery)
-                ->with(self::QUESTION_RELATIONS)
-                ->latest('created_at')
-                ->simplePaginate(self::PAGE_SIZE)
-                ->withQueryString();
-
-            $groupedBookmarks = $this->groupByDomain(
-                $records->getCollection()
-            );
+        if ($sort === 'closest') {
+            $entries->orderByDesc('consecutive_correct_count');
         }
+
+        $domains = TosDomain::query()
+            ->orderBy('domain_number')
+            ->get(['domain_id', 'domain_name']);
+
+        $visibleDomains = $domainId === null
+            ? $domains
+            : $domains->where('domain_id', $domainId);
+
+        $entries
+            ->with(self::QUESTION_RELATIONS)
+            ->latest($isMistakes ? 'added_at' : 'created_at')
+            ->orderBy($entries->getModel()->getKeyName());
+
+        $forDomain = fn (TosDomain $domain): Builder => (clone $entries)
+            ->whereHas('question.competency', fn (Builder $competency) => $competency->where('domain_id', $domain->domain_id)
+            );
+
+        $matchingDomains = $visibleDomains
+            ->filter(fn (TosDomain $domain) => $forDomain($domain)->exists());
+
+        $lastSubjectPage = max(1, (int) ceil($matchingDomains->count() / self::SUBJECTS_PER_PAGE));
+        $subjectPage = min(LengthAwarePaginator::resolveCurrentPage('subjects_page'), $lastSubjectPage);
+
+        $subjects = (new LengthAwarePaginator(
+            $matchingDomains->forPage($subjectPage, self::SUBJECTS_PER_PAGE)->values(),
+            $matchingDomains->count(),
+            self::SUBJECTS_PER_PAGE,
+            $subjectPage,
+            ['path' => $request->url(), 'pageName' => 'subjects_page'],
+        ))->withQueryString();
+
+        $groups = $subjects->getCollection()->map(function (TosDomain $domain) use ($forDomain): array {
+            $pageName = 'subject_'.$domain->domain_id;
+            $page = LengthAwarePaginator::resolveCurrentPage($pageName);
+            $query = $forDomain($domain);
+
+            if ($page > 1) {
+                $lastPage = max(1, (int) ceil((clone $query)->count() / self::CARDS_PER_SUBJECT));
+                $page = min($page, $lastPage);
+            }
+
+            $cards = $query
+                ->simplePaginate(self::CARDS_PER_SUBJECT, ['*'], $pageName, $page)
+                ->withQueryString()
+                ->fragment('vault-domain-'.$domain->domain_id);
+
+            return ['domain' => $domain, 'cards' => $cards];
+        });
 
         return view('vault.index', [
             'activeTab' => $activeTab,
-            'grouped' => $grouped,
-            'groupedBookmarks' => $groupedBookmarks,
-            'records' => $records,
+            'inProgressPractice' => AssessmentSession::query()
+                ->where('user_id', $userId)
+                ->where('session_type', 'practice')
+                ->whereNull('completed_at')
+                ->latest('started_at')
+                ->first(['session_id']),
+            'isMistakes' => $isMistakes,
+            'groups' => $groups,
+            'subjects' => $subjects,
             'activeCount' => $activeCount,
-            'clearedCount' => $clearedCount,
             'bookmarksCount' => $bookmarksCount,
+            'domains' => $domains,
+            'search' => $search,
+            'domainId' => $domainId,
+            'sort' => $sort,
         ]);
     }
 
-    public function startDrill(
-        Request $request,
-        string $mode,
-    ): RedirectResponse {
-        if (! in_array(
-            $mode,
-            PracticeService::DRILL_MODES,
-            true
-        )) {
-            abort(404);
-        }
+    public function startDrill(Request $request, string $mode): RedirectResponse
+    {
+        abort_unless(in_array($mode, PracticeService::DRILL_MODES, true), 404);
 
         try {
             $session = $this->practice->startSession(
@@ -123,54 +162,14 @@ class RxVaultController extends Controller
                 null,
                 $mode,
             );
-        } catch (
-            InvalidArgumentException|
-            LogicException|
-            RuntimeException $exception
-        ) {
+        } catch (InvalidArgumentException|LogicException|RuntimeException $exception) {
             return redirect()
                 ->route('vault.index', ['tab' => $mode])
                 ->with('error', $exception->getMessage());
         }
 
-        return redirect()->route(
-            'practice.show',
-            ['session' => $session->session_id]
-        );
-    }
-
-    /**
-     * Group only the currently displayed page by domain.
-     */
-    private function groupByDomain(
-        Collection $records
-    ): Collection {
-        return $records
-            ->filter(
-                fn ($record) => $record->question?->competency?->domain
-                    !== null
-            )
-            ->groupBy(
-                fn ($record) => $record
-                    ->question
-                    ->competency
-                    ->domain
-                    ->domain_id
-            )
-            ->map(function (Collection $records): array {
-                $domain = $records
-                    ->first()
-                    ->question
-                    ->competency
-                    ->domain;
-
-                return [
-                    'domain_id' => $domain->domain_id,
-                    'domain_name' => $domain->domain_name,
-                    'entries' => $records,
-                ];
-            })
-            ->sortBy('domain_id')
-            ->values();
+        return redirect()->route('practice.show', [
+            'session' => $session->session_id,
+        ]);
     }
 }

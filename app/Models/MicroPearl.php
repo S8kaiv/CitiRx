@@ -200,6 +200,25 @@ class MicroPearl extends Model
             && ! $this->published_at->isFuture();
     }
 
+    public function flashcards(): array
+    {
+        $cards = [];
+
+        foreach ($this->recall_prompts ?? [] as $prompt) {
+            $question = $prompt['question'] ?? null;
+            $answer = $prompt['answer'] ?? null;
+
+            if (is_string($question) && is_string($answer) && filled($question) && filled($answer)) {
+                $cards[] = [
+                    'question' => trim($question),
+                    'answer' => trim($answer),
+                ];
+            }
+        }
+
+        return $cards;
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(

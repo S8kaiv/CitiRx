@@ -21,6 +21,7 @@ use App\Http\Controllers\Dean\WorkspaceController;
 use App\Http\Controllers\DiagnosticController;
 use App\Http\Controllers\FacultyDashboardController;
 use App\Http\Controllers\FacultyInterventionController;
+use App\Http\Controllers\FlashcardController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\MicroPearlController;
 use App\Http\Controllers\MockBoardController;
@@ -50,6 +51,27 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::get('/dashboard/study-coach', [DashboardController::class, 'studyCoach'])
     ->middleware(['auth', 'verified', 'student'])
     ->name('student.study-coach');
+
+Route::middleware(['auth', 'verified', 'student'])
+    ->prefix('flashcards')
+    ->name('flashcards.')
+    ->group(function (): void {
+        Route::get('/', [FlashcardController::class, 'index'])->name('index');
+
+        Route::get('/domains/{domain}', [FlashcardController::class, 'domain'])
+            ->whereNumber('domain')
+            ->name('domain');
+
+        Route::get('/domains/{domain}/{competency}', [FlashcardController::class, 'subject'])
+            ->whereNumber('domain')
+            ->whereUuid('competency')
+            ->scopeBindings()
+            ->name('subject');
+
+        Route::get('/{pearl}', [FlashcardController::class, 'show'])
+            ->where('pearl', '[A-Za-z0-9-]+')
+            ->name('show');
+    });
 
 Route::middleware(['auth', 'verified', 'research-editor'])->prefix('research-forms')->name('research-editor.')->group(function (): void {
     Route::get('/', [ResearchFormEditorController::class, 'index'])->name('index');

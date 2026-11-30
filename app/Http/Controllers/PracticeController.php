@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AssessmentSession;
 use App\Models\Question;
-use App\Models\TosDomain;
 use App\Services\BookmarkService;
 use App\Services\PracticeService;
 use App\Services\StudyRecommendationService;
@@ -28,61 +27,20 @@ class PracticeController extends Controller
     /**
      * Show the Practice Mode setup page.
      */
-    public function intro(
-        Request $request,
-    ): View|RedirectResponse {
-        if ($request->header('X-CitiRx-Practice') === 'panel') {
-            /** @var Store $flashSession */
-            $flashSession = $request->session();
-            $flashSession->keep(['level_up', 'status', 'error']);
-        }
-
-        $user = $request->user();
-
-        if (! $user->is_diagnostic_completed) {
+    public function intro(Request $request): RedirectResponse
+    {
+        if (! $request->user()->is_diagnostic_completed) {
             return redirect()
                 ->route('diagnostic.intro')
-                ->with(
-                    'status',
-                    'Complete the diagnostic test before starting practice.',
-                );
+                ->with('status', 'Complete the diagnostic test before starting practice.');
         }
 
-        $domains = TosDomain::query()
-            ->orderBy('domain_number')
-            ->get();
+        $request->session()->keep(['level_up', 'status', 'error', 'errors', '_old_input']);
 
-        $requestedLength =
-            $request->integer('length');
-
-        $selectedLength = in_array(
-            $requestedLength,
-            PracticeService::ALLOWED_LENGTHS,
-            true,
-        )
-            ? $requestedLength
-            : PracticeService::ALLOWED_LENGTHS[0];
-
-        $requestedDomainId =
-            $request->integer(
-                'domain_filter_id',
-            );
-
-        $selectedDomainId = $domains->contains(
-            fn (TosDomain $domain): bool => $domain->domain_id
-                === $requestedDomainId,
-        )
-            ? $requestedDomainId
-            : null;
-
-        return view('practice.intro', [
-            'domains' => $domains,
-
-            'allowedLengths' => PracticeService::ALLOWED_LENGTHS,
-
-            'selectedLength' => $selectedLength,
-
-            'selectedDomainId' => $selectedDomainId,
+        return redirect()->route('dashboard', [
+            'practice' => 1,
+            'length' => $request->integer('length') ?: null,
+            'domain_filter_id' => $request->integer('domain_filter_id') ?: null,
         ]);
     }
 

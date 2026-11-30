@@ -58,18 +58,23 @@ it('repairs a downward mismatch without a false level-up notification', function
         ->toBeNull();
 });
 
-it('shows progress toward the next level', function () {
+it('redirects to the profile and shows progress toward the next level', function () {
+    $this->withoutVite();
     $user = User::factory()->create([
+        'role' => 'student',
         'total_xp' => 200,
         'current_level' => 2,
     ]);
 
-    $response = $this
-        ->actingAs($user)
-        ->get(route('progress.index'));
+    $profileUrl = route('profile.edit', ['progress' => 1]);
 
-    $response
+    $this->actingAs($user)
+        ->get(route('progress.index'))
+        ->assertRedirect($profileUrl.'#level-progression');
+
+    $this->get($profileUrl)
         ->assertOk()
+        ->assertViewIs('profile.edit')
         ->assertViewHas(
             'currentLevel',
             fn (Level $level) => $level->level_number === 2

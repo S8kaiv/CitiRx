@@ -5,6 +5,7 @@
     'labelledby' => null,
     'describedby' => null,
     'focusable' => false,
+    'blurBackdrop' => false,
 ])
 
 @php
@@ -101,7 +102,11 @@
     @if ($describedby)
         aria-describedby="{{ $describedby }}"
     @endif
-    class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-transparent px-4 py-6 text-ink backdrop:bg-gray-500/75 sm:px-0"
+    @class([
+        'fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-transparent px-4 py-6 text-ink sm:px-0',
+        'backdrop:bg-slate-950/30 backdrop:backdrop-blur-sm' => $blurBackdrop,
+        'backdrop:bg-gray-500/75' => ! $blurBackdrop,
+    ])
 >
     <div
         class="mb-6 rounded-lg bg-surface shadow-xl sm:mx-auto sm:w-full {{ $widthClass }}"

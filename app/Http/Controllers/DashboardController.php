@@ -3,12 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AssessmentSession;
-use App\Models\Badge;
 use App\Models\Level;
-use App\Models\QuestionBookmark;
-use App\Models\RxVault;
-use App\Models\UserBadge;
+use App\Models\TosDomain;
 use App\Services\AdminDashboardService;
+use App\Services\PracticeService;
 use App\Services\ReadinessService;
 use App\Services\StudyRecommendationService;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +26,15 @@ class DashboardController extends Controller
         Request $request,
     ): View|RedirectResponse {
         $user = $request->user();
+
+        if (
+            $user->role === 'student'
+            && $request->boolean('practice')
+            && $request->header('X-CitiRx-Practice') === 'panel'
+        ) {
+            // Keep feedback for the visible navigation after the background request.
+            $request->session()->keep(['level_up', 'status', 'error', 'errors', '_old_input']);
+        }
 
         return match ($user->role) {
             'dean' => redirect()->route('dean.dashboard'),
@@ -74,26 +81,15 @@ class DashboardController extends Controller
                     )
                     : null,
 
-                'studyRecommendation' => $user->is_diagnostic_completed
-                    ? $this->studyRecommendations
-                        ->forUser($user)
-                    : null,
+                'studyRecommendation' => $this->studyRecommendations->forUser($user),
 
-                'unlockedBadgeCount' => UserBadge::query()
-                    ->where('user_id', $user->user_id)
-                    ->count(),
+                'practiceDomains' => $user->is_diagnostic_completed
+                    ? TosDomain::query()->orderBy('domain_number')->get()
+                    : collect(),
 
-                'totalBadgeCount' => Badge::query()
-                    ->count(),
-
-                'activeVaultCount' => RxVault::query()
-                    ->where('user_id', $user->user_id)
-                    ->where('is_cleared', false)
-                    ->count(),
-
-                'bookmarkCount' => QuestionBookmark::query()
-                    ->where('user_id', $user->user_id)
-                    ->count(),
+                'practiceLengths' => PracticeService::ALLOWED_LENGTHS,
+                'practiceLength' => $request->integer('length'),
+                'practiceDomainId' => $request->integer('domain_filter_id'),
             ]),
 
             default => abort(

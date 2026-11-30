@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\AssessmentSession;
 use App\Models\Question;
 use App\Models\QuestionBookmark;
+use App\Models\TosDomain;
 use App\Services\BookmarkService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class BookmarkController extends Controller
 {
@@ -65,28 +67,23 @@ class BookmarkController extends Controller
             403
         );
 
-        $validated = $request->validate([
-            'personal_notes' => [
-                'nullable',
-                'string',
-                'max:2000',
-            ],
+        $return = $this->returnToVault($request, $bookmark);
+        $validator = Validator::make($request->only('personal_notes'), [
+            'personal_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $this->bookmarks->updateNotes(
-            $bookmark,
-            $validated['personal_notes'] ?? null
-        );
+        if ($validator->fails()) {
+            return $return->withErrors($validator)->withInput([
+                'note_bookmark' => $bookmark->bookmark_id,
+                'personal_notes' => is_string($request->input('personal_notes'))
+                    ? $request->input('personal_notes')
+                    : '',
+            ]);
+        }
 
-        return redirect()
-            ->route(
-                'vault.index',
-                ['tab' => 'bookmarks']
-            )
-            ->with(
-                'status',
-                'Notes saved.'
-            );
+        $this->bookmarks->updateNotes($bookmark, $validator->validated()['personal_notes'] ?? null);
+
+        return $return->with('status', 'Notes saved.');
     }
 
     public function destroy(
@@ -99,17 +96,45 @@ class BookmarkController extends Controller
             403
         );
 
+        $return = $this->returnToVault($request, $bookmark);
         $bookmark->delete();
 
-        return redirect()
-            ->route(
-                'vault.index',
-                ['tab' => 'bookmarks']
-            )
-            ->with(
-                'status',
-                'Bookmark removed.'
-            );
+        return $return->with('status', 'Bookmark removed.');
+    }
+
+    private function returnToVault(Request $request, QuestionBookmark $bookmark): RedirectResponse
+    {
+        $query = ['tab' => 'bookmarks'];
+        $search = $request->query('q');
+
+        if (is_string($search) && $search !== '' && mb_strlen($search) <= 200) {
+            $query['q'] = $search;
+        }
+
+        $domainFilter = filter_var($request->query('domain'), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+
+        if ($domainFilter !== false && TosDomain::query()->whereKey($domainFilter)->exists()) {
+            $query['domain'] = $domainFilter;
+        }
+
+        foreach ($request->query() as $key => $value) {
+            if ($key !== 'subjects_page' && ! preg_match('/^subject_[1-9][0-9]*$/D', $key)) {
+                continue;
+            }
+
+            $page = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+            if ($page !== false) {
+                $query[$key] = $page;
+            }
+        }
+
+        $domainId = $bookmark->question?->competency?->domain_id;
+        $fragment = $domainId === null ? '' : '#vault-domain-'.$domainId;
+
+        return redirect(route('vault.index', $query).$fragment);
     }
 
     private function practiceSessionFor(

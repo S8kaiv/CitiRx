@@ -76,9 +76,9 @@ class PracticeService
      * These values are application-level heuristics unless
      * your research methodology specifically validates them.
      */
-    private const MIN_READING_SECONDS = 5.0;
+    private const MIN_READING_SECONDS = 3.0;
 
-    private const WORDS_PER_MINUTE = 250;
+    private const WORDS_PER_MINUTE = 350;
 
     private const RECENT_EXCLUSION_LIMIT = 20;
 
@@ -170,9 +170,6 @@ class PracticeService
                 ->where('user_id', $user->user_id)
                 ->where('session_type', 'practice')
                 ->whereNull('completed_at')
-                ->where('practice_mode', $mode)
-                ->where('target_length', $length)
-                ->where('domain_filter_id', $domainFilterId)
                 ->latest('started_at')
                 ->first();
 

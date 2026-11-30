@@ -2,24 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\LevelService;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class ProgressController extends Controller
 {
-    public function __construct(
-        protected LevelService $levels,
-    ) {}
-
-    public function index(
-        Request $request
-    ): View {
-        return view(
-            'progress.index',
-            $this->levels->progress(
-                $request->user()
-            )
+    public function index(): RedirectResponse
+    {
+        return redirect()->to(
+            route('profile.edit', ['progress' => 1]).'#level-progression'
         );
     }
 }
