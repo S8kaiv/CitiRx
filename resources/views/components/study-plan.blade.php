@@ -157,17 +157,19 @@
                     <p class="mt-1 text-sm font-semibold leading-relaxed text-slate-800">
                         {{ $action['message'] }}
                     </p>
-
-                    <a
-                        href="{{ route('practice.intro', [
-                            'domain_filter_id' => $action['domain_id'],
-                            'length' => $action['suggested_length'],
-                        ]) }}"
-                        style="--lip: rgb(var(--color-primary-lip));"
-                        class="btn-press mt-4 inline-flex rounded-xl bg-primary px-5 py-2.5 font-display text-sm font-bold text-white"
-                    >
-                        Set Up Targeted Practice
-                    </a>
+                    
+                    @unless ($dashboard)
+                        <a
+                            href="{{ route('practice.intro', [
+                                'domain_filter_id' => $action['domain_id'],
+                                'length' => $action['suggested_length'],
+                            ]) }}"
+                            style="--lip: rgb(var(--color-primary-lip));"
+                            class="btn-press mt-4 inline-flex rounded-xl bg-primary px-5 py-2.5 font-display text-sm font-bold text-white"
+                        >
+                            Set Up Targeted Practice
+                        </a>
+                    @endunless
                 </div>
             @endif
 

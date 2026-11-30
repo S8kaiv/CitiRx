@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\LevelService;
 use App\Models\StudentNameRequest;
 use App\Services\ReadinessService;
 use App\Services\StudentNameService;
@@ -20,43 +21,40 @@ class ProfileController extends Controller
     public function __construct(
         protected ReadinessService $readiness,
         protected StudentNameService $names,
+        protected LevelService $levels,
     ) {}
 
-    /**
-     * Display the user's profile form.
-     */
     public function edit(Request $request): View
     {
         $user = $request->user();
         $isStudent = $user->role === 'student';
 
-        $badgesCount = 0;
+        $earnedBadges = collect();
+        $progress = [];
         $readinessBand = null;
 
         if ($isStudent) {
-            $user->loadMissing([
-                'cohort',
-                'level.tier',
-            ]);
+            $progress = $this->levels->progress($user);
+            $user->loadMissing(['cohort', 'level.tier']);
 
-            $badgesCount = $user
-                ->badges()
-                ->count();
+            $earnedBadges = $user->badges()
+                ->orderBy('badge_name')
+                ->get();
 
-            $readinessBand =
-                $user->predicted_readiness_pct !== null
-                ? $this->readiness->band(
-                    (float) $user->predicted_readiness_pct
-                )
+            $readinessBand = $user->predicted_readiness_pct !== null
+                ? $this->readiness->band((float) $user->predicted_readiness_pct)
                 : null;
         }
 
         return view('profile.edit', [
             'user' => $user,
             'isStudent' => $isStudent,
-            'badgesCount' => $badgesCount,
+            'earnedBadges' => $earnedBadges,
+            ...$progress,
             'readinessBand' => $readinessBand,
-            'nameRequest' => $isStudent ? StudentNameRequest::query()->where('user_id', $user->user_id)->latest()->first() : null,
+            'nameRequest' => $isStudent
+                ? StudentNameRequest::query()->where('user_id', $user->user_id)->latest()->first()
+                : null,
         ]);
     }
 
@@ -66,10 +64,12 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $data = $request->validated();
+
         if ($request->user()->role === 'student') {
             $this->names->request($request->user(), $data);
             $data = Arr::except($data, StudentNameService::FIELDS);
         }
+
         $request->user()->fill($data);
 
         if ($request->user()->isDirty('email')) {

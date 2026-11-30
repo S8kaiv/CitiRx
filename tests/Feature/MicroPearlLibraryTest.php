@@ -468,3 +468,67 @@ it(
             );
     }
 );
+
+it('organizes published flashcards by domain and shows one card at a time', function (): void {
+    $first = microPearlTestCreate([
+        'recall_prompts' => [
+            ['question' => 'What is recall question one?', 'answer' => 'First answer.'],
+            'Legacy prompt without an answer',
+        ],
+    ]);
+
+    $second = microPearlTestCreate([
+        'recall_prompts' => [
+            ['question' => 'What is recall question two?', 'answer' => 'Second answer.'],
+        ],
+    ]);
+
+    $draft = microPearlTestCreate([
+        'content_status' => MicroPearl::STATUS_DRAFT,
+        'published_at' => null,
+    ]);
+
+    $subject = $first->competency;
+    $domain = $subject->domain;
+    $otherDomain = \App\Models\TosDomain::query()->whereKeyNot($domain->getKey())->firstOrFail();
+    $subjectUrl = route('flashcards.subject', [$domain, $subject]);
+
+    $student = User::factory()->create(['role' => 'student']);
+    $faculty = User::factory()->create(['role' => 'faculty']);
+
+    $this->actingAs($student)
+        ->get(route('flashcards.index'))
+        ->assertOk()
+        ->assertSeeText($domain->domain_name);
+
+    $this->get(route('flashcards.domain', $domain))
+        ->assertOk()
+        ->assertSee($subjectUrl, false);
+
+    $this->get($subjectUrl)
+        ->assertOk()
+        ->assertSeeText('Card 1 of 2')
+        ->assertSeeText('What is recall question one?')
+        ->assertDontSeeText('What is recall question two?');
+
+    $this->get($subjectUrl.'?card=2')
+        ->assertOk()
+        ->assertSeeText('Card 2 of 2')
+        ->assertSeeText('What is recall question two?')
+        ->assertDontSeeText('What is recall question one?');
+
+    $this->get($subjectUrl.'?card=3')->assertNotFound();
+    $this->get(route('flashcards.subject', [$otherDomain, $subject]))->assertNotFound();
+    $this->get(route('flashcards.show', $draft))->assertNotFound();
+
+    $this->get(route('pearls.show', $second))
+        ->assertOk()
+        ->assertSee(route('flashcards.show', $second), false);
+
+    $this->get(route('flashcards.show', $second))
+        ->assertOk()
+        ->assertSeeText('Card 1 of 1')
+        ->assertSeeText('What is recall question two?');
+
+    $this->actingAs($faculty)->get($subjectUrl)->assertForbidden();
+});

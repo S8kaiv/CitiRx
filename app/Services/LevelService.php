@@ -59,48 +59,24 @@ class LevelService
             fn (Level $level) => (int) $level->min_xp <= $currentXp
         );
 
-        if (! $currentLevel) {
-            throw new LogicException(
-                'No level threshold is configured for this XP total.'
-            );
+        if ($currentLevel) {
+            $this->apply($user, $currentLevel);
         }
-
-        /*
-         * Repair the cached current_level if necessary.
-         * No toast is shown merely for visiting the page.
-         */
-        $this->apply($user, $currentLevel);
 
         $nextLevel = $levels->first(
             fn (Level $level) => (int) $level->min_xp > $currentXp
         );
 
         $xpToNext = $nextLevel
-            ? max(
-                0,
-                (int) $nextLevel->min_xp - $currentXp
-            )
+            ? max(0, (int) $nextLevel->min_xp - $currentXp)
             : 0;
 
-        $levelSpan = $nextLevel
-            ? (int) $nextLevel->min_xp
-                - (int) $currentLevel->min_xp
-            : 0;
+        $levelStartXp = (int) ($currentLevel?->min_xp ?? 0);
+        $levelSpan = $nextLevel ? (int) $nextLevel->min_xp - $levelStartXp : 0;
 
         $progressPercent = $levelSpan > 0
-            ? min(
-                100,
-                round(
-                    100
-                    * (
-                        $currentXp
-                        - (int) $currentLevel->min_xp
-                    )
-                    / $levelSpan,
-                    1
-                )
-            )
-            : 100.0;
+            ? min(100, round(100 * ($currentXp - $levelStartXp) / $levelSpan, 1))
+            : ($currentLevel ? 100.0 : 0.0);
 
         return compact(
             'user',

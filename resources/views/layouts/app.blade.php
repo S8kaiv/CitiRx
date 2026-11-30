@@ -305,17 +305,17 @@
 
                         @if ($authUser?->role === 'student')
                             <x-admin.nav-link
-                                :href="route('practice.intro')"
-                                label="Practice"
-                                icon="practice"
-                                :active="request()->routeIs('practice.*')"
-                            />
-
-                            <x-admin.nav-link
                                 :href="route('pearls.index')"
                                 label="Micro Pearls"
                                 icon="pearls"
                                 :active="request()->routeIs('pearls.*')"
+                            />
+
+                            <x-admin.nav-link
+                                :href="route('flashcards.index')"
+                                label="Flashcards"
+                                icon="questions"
+                                :active="request()->routeIs('flashcards.*')"
                             />
 
                             <x-admin.nav-link
@@ -333,13 +333,6 @@
                             />
 
                             <x-admin.nav-link
-                                :href="route('progress.index')"
-                                label="Progress"
-                                icon="progress"
-                                :active="request()->routeIs('progress.*')"
-                            />
-
-                            <x-admin.nav-link
                                 :href="route('vault.index')"
                                 label="Rx Vault"
                                 icon="vault"
@@ -351,13 +344,6 @@
                                 label="Readiness"
                                 icon="readiness"
                                 :active="request()->routeIs('readiness.*')"
-                            />
-
-                            <x-admin.nav-link
-                                :href="route('badges.index')"
-                                label="Badges"
-                                icon="badges"
-                                :active="request()->routeIs('badges.*')"
                             />
                         @endif
 
@@ -646,20 +632,6 @@
 
                 @if ($authUser?->role === 'student')
                     <x-admin.mobile-link
-                        :href="route('practice.intro')"
-                        label="Practice"
-                        icon="practice"
-                        :active="request()->routeIs('practice.*')"
-                    />
-
-                    <x-admin.mobile-link
-                        :href="route('progress.index')"
-                        label="Progress"
-                        icon="progress"
-                        :active="request()->routeIs('progress.*')"
-                    />
-
-                    <x-admin.mobile-link
                         :href="route('leaderboard.index')"
                         label="Ranks"
                         icon="leaderboard"
@@ -937,6 +909,13 @@
                                     label="Micro Pearls"
                                     icon="pearls"
                                     :active="request()->routeIs('pearls.*')"
+                                />
+
+                                <x-admin.nav-link
+                                    :href="route('flashcards.index')"
+                                    label="Flashcards"
+                                    icon="questions"
+                                    :active="request()->routeIs('flashcards.*')"
                                 />
 
                                 <x-admin.nav-link

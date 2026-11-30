@@ -32,6 +32,7 @@ use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\ReadinessController;
 use App\Http\Controllers\ResearchFormEditorController;
 use App\Http\Controllers\RxVaultController;
+use App\Http\Controllers\FlashcardController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +51,27 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::get('/dashboard/study-coach', [DashboardController::class, 'studyCoach'])
     ->middleware(['auth', 'verified', 'student'])
     ->name('student.study-coach');
+
+Route::middleware(['auth', 'verified', 'student'])
+    ->prefix('flashcards')
+    ->name('flashcards.')
+    ->group(function (): void {
+        Route::get('/', [FlashcardController::class, 'index'])->name('index');
+
+        Route::get('/domains/{domain}', [FlashcardController::class, 'domain'])
+            ->whereNumber('domain')
+            ->name('domain');
+
+        Route::get('/domains/{domain}/{competency}', [FlashcardController::class, 'subject'])
+            ->whereNumber('domain')
+            ->whereUuid('competency')
+            ->scopeBindings()
+            ->name('subject');
+
+        Route::get('/{pearl}', [FlashcardController::class, 'show'])
+            ->where('pearl', '[A-Za-z0-9-]+')
+            ->name('show');
+    });
 
 Route::middleware(['auth', 'verified', 'research-editor'])->prefix('research-forms')->name('research-editor.')->group(function (): void {
     Route::get('/', [ResearchFormEditorController::class, 'index'])->name('index');

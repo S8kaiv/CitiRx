@@ -1,294 +1,194 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-ui.page-header title="Research Post-Test" description="Mock Board Examination · Form B" />
+        <x-ui.page-header title="Mock Board" />
     </x-slot>
 
     @php
+        $completed = $mockBoardStatus['completed'];
+        $inProgress = $mockBoardStatus['in_progress'];
         $canStart = (bool) $mockBoardStatus['can_start'];
         $reason = $mockBoardStatus['reason'];
-        $availability = $mockBoardStatus['availability'];
-        $inProgress = $mockBoardStatus['in_progress'];
-        $completed = $mockBoardStatus['completed'];
-        $durationMinutes = $mockBoardStatus['duration_minutes'];
-        $formVersion = $mockBoardStatus['form_version'];
+        $subjects = $mockBoardStatus['availability'];
+        $minutes = $mockBoardStatus['duration_minutes'];
+        $questionCount = \App\Services\ResearchFormBlueprint::total(\App\Models\Question::FORM_POST_TEST_B);
+        $subjectCount = $subjects->count();
 
-        $formIsReady = $availability->every(
-            fn (array $subject): bool =>
-                $subject['available'] === $subject['required']
-        );
+        $statusTitle = match (true) {
+            $completed !== null => 'Post-test completed',
+            $inProgress !== null => 'Post-test in progress',
+            $canStart => 'Open for eligible students',
+            default => 'Post-test unavailable',
+        };
+
+        $cardClasses = 'rounded-2xl border border-line bg-surface shadow-[0_5px_0_rgb(var(--color-line))]';
     @endphp
 
-    <div class="pt-6 pb-8 sm:pb-12">
-        <div class="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl space-y-5 px-4 pb-8 pt-6 sm:px-6 lg:px-8">
+        @if (session('error'))
+            <p role="alert" class="rounded-xl border border-danger-strong/30 bg-danger-tint p-4 text-sm font-semibold text-danger-ink">
+                {{ session('error') }}
+            </p>
+        @endif
 
-            @if (session('error'))
-                <div
-                    role="alert"
-                    class="rounded-2xl border-2 border-b-4 border-danger-strong/40 bg-danger-tint p-4 text-sm font-bold text-danger-ink"
-                >
-                    {{ session('error') }}
-                </div>
-            @endif
+        @if (session('status'))
+            <p role="status" class="rounded-xl border border-info-strong/30 bg-info-tint p-4 text-sm font-semibold text-info-ink">
+                {{ session('status') }}
+            </p>
+        @endif
 
-            @if (session('status'))
-                <div
-                    role="status"
-                    class="rounded-2xl border-2 border-b-4 border-info-strong/30 bg-info-tint p-4 text-sm font-bold text-info-ink"
-                >
-                    {{ session('status') }}
-                </div>
-            @endif
-
-            <section class="overflow-hidden rounded-3xl border-2 border-b-4 border-line bg-surface shadow-xs">
-                <div class="grid lg:grid-cols-[1.35fr_0.65fr]">
-
-                    <div class="space-y-6 p-6 sm:p-8 lg:p-10">
-                        <div class="space-y-3">
-                            <div class="flex flex-wrap gap-2">
-                                <span class="rounded-xl border border-b-2 border-primary/30 bg-primary-tint px-3 py-1 font-display text-xs font-black text-primary">
-                                    Research Post-Test
-                                </span>
-
-                                <span class="rounded-xl border border-b-2 border-info-strong/30 bg-info-tint px-3 py-1 font-display text-xs font-black text-info-ink">
-                                    Form B
-                                </span>
-                            </div>
-
-                            <h2 class="font-display text-3xl font-black leading-tight text-ink sm:text-4xl">
-                                Pharmacy Mock Board Assessment
-                            </h2>
-
-                            <p class="max-w-2xl text-sm font-medium leading-relaxed text-ink-muted sm:text-base">
-                                This assessment measures your knowledge after using CitiRx.
-                                Your responses are saved automatically, and no correctness
-                                feedback is shown while the assessment is active.
-                            </p>
-                        </div>
-
-                        <div class="grid gap-3 sm:grid-cols-3">
-                            <div class="rounded-2xl border-2 border-b-4 border-line bg-surface-2 p-4">
-                                <p class="font-display text-2xl font-black text-primary">
-                                    {{ \App\Services\ResearchFormBlueprint::total(\App\Models\Question::FORM_POST_TEST_B) }}
-                                </p>
-
-                                <p class="font-display text-xs font-bold uppercase tracking-wider text-ink-muted">
-                                    Questions
-                                </p>
-                            </div>
-
-                            <div class="rounded-2xl border-2 border-b-4 border-line bg-surface-2 p-4">
-                                <p class="font-display text-2xl font-black text-primary">
-                                    {{ $durationMinutes }}
-                                </p>
-
-                                <p class="font-display text-xs font-bold uppercase tracking-wider text-ink-muted">
-                                    Minutes
-                                </p>
-                            </div>
-
-                            <div class="rounded-2xl border-2 border-b-4 border-line bg-surface-2 p-4">
-                                <p class="font-display text-2xl font-black text-primary">
-                                    6
-                                </p>
-
-                                <p class="font-display text-xs font-bold uppercase tracking-wider text-ink-muted">
-                                    Subjects
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="rounded-2xl border-2 border-line bg-surface-2 p-5">
-                            <h3 class="font-display text-sm font-black text-ink">
-                                Before you begin
-                            </h3>
-
-                            <ul class="mt-3 space-y-2 text-sm font-medium leading-relaxed text-ink-muted">
-                                <li class="flex gap-2">
-                                    <span class="font-black text-primary">•</span>
-                                    <span>
-                                        The questions are presented in a stored randomized order.
-                                    </span>
-                                </li>
-
-                                <li class="flex gap-2">
-                                    <span class="font-black text-primary">•</span>
-                                    <span>
-                                        You may move between questions and leave questions unanswered.
-                                    </span>
-                                </li>
-
-                                <li class="flex gap-2">
-                                    <span class="font-black text-primary">•</span>
-                                    <span>
-                                        Unanswered questions remain part of the 100-item score.
-                                    </span>
-                                </li>
-
-                                <li class="flex gap-2">
-                                    <span class="font-black text-primary">•</span>
-                                    <span>
-                                        No XP, badges, streaks, or mastery values are changed.
-                                    </span>
-                                </li>
-
-                                <li class="flex gap-2">
-                                    <span class="font-black text-primary">•</span>
-                                    <span>
-                                        Saved responses are submitted automatically when time expires.
-                                    </span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <aside class="border-t-2 border-line bg-surface-2 p-6 sm:p-8 lg:border-l-2 lg:border-t-0">
-                        <div class="flex h-full flex-col justify-between gap-6">
-                            <div class="space-y-5">
-                                <div>
-                                    <p class="font-display text-[11px] font-black uppercase tracking-wider text-ink-muted">
-                                        Assessment status
-                                    </p>
-
-                                    @if ($completed)
-                                        <div class="mt-3 inline-flex rounded-xl border-2 border-b-4 border-success-strong/30 bg-success-tint px-4 py-2 font-display text-sm font-black text-success-ink">
-                                            Completed
-                                        </div>
-                                    @elseif ($inProgress)
-                                        <div class="mt-3 inline-flex rounded-xl border-2 border-b-4 border-warning-strong/30 bg-warning-tint px-4 py-2 font-display text-sm font-black text-warning-ink">
-                                            In Progress
-                                        </div>
-                                    @elseif ($canStart)
-                                        <div class="mt-3 inline-flex rounded-xl border-2 border-b-4 border-primary/30 bg-primary-tint px-4 py-2 font-display text-sm font-black text-primary">
-                                            Available
-                                        </div>
-                                    @else
-                                        <div class="mt-3 inline-flex rounded-xl border-2 border-b-4 border-line-strong bg-surface px-4 py-2 font-display text-sm font-black text-ink-muted">
-                                            Unavailable
-                                        </div>
-                                    @endif
-                                </div>
-
-                                @if ($reason)
-                                    <p class="text-sm font-semibold leading-relaxed text-ink-muted">
-                                        {{ $reason }}
-                                    </p>
-                                @endif
-
-                                <div class="border-t border-line pt-4">
-                                    <p class="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                                        Form version
-                                    </p>
-
-                                    <p class="mt-1 font-mono text-xs font-bold text-ink">
-                                        {{ $formVersion }}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div>
-                                @if ($completed)
-                                    <x-ui.button
-                                        :href="route('mock-board.results', [
-                                            'session' => $completed->session_id,
-                                        ])"
-                                        class="w-full"
-                                    >
-                                        View Results
-                                    </x-ui.button>
-                                @elseif ($inProgress)
-                                    <x-ui.button
-                                        :href="route('mock-board.take', [
-                                            'session' => $inProgress->session_id,
-                                        ])"
-                                        class="w-full"
-                                    >
-                                        Resume Post-Test
-                                    </x-ui.button>
-                                @elseif ($canStart)
-                                    <form
-                                        method="POST"
-                                        action="{{ route('mock-board.start') }}"
-                                    >
-                                        @csrf
-
-                                        <x-ui.button
-                                            type="submit"
-                                            class="w-full"
-                                        >
-                                            Start Post-Test
-                                        </x-ui.button>
-                                    </form>
-                                @else
-                                    <x-ui.button
-                                        type="button"
-                                        :disabled="true"
-                                        variant="secondary"
-                                        class="w-full"
-                                    >
-                                        Post-Test Unavailable
-                                    </x-ui.button>
-                                @endif
-                            </div>
-                        </div>
-                    </aside>
-                </div>
-            </section>
-
-            <section class="rounded-3xl border-2 border-b-4 border-line bg-surface p-6 shadow-xs">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 class="font-display text-lg font-black text-ink">
-                            Form B subject availability
-                        </h2>
-
-                        <p class="mt-1 text-sm font-medium text-ink-muted">
-                            Each subject requires exactly 10 validated questions.
-                        </p>
-                    </div>
-
+        <div class="grid items-start gap-6 lg:grid-cols-5">
+            <section
+                aria-labelledby="mock-board-status"
+                @class([
+                    'rounded-2xl border bg-surface p-5 shadow-[0_5px_0_rgb(var(--color-line))] sm:p-6 lg:col-span-2 lg:col-start-4 lg:row-start-1',
+                    'border-primary-ink/30' => $completed || $inProgress || $canStart,
+                    'border-warning-ink/30' => ! ($completed || $inProgress || $canStart),
+                ])
+            >
+                <div class="flex items-center gap-3">
                     <span
-                        class="rounded-xl border-2 px-3 py-1 font-display text-xs font-black
-                            {{ $formIsReady
-                                ? 'border-success-strong/30 bg-success-tint text-success-ink'
-                                : 'border-warning-strong/30 bg-warning-tint text-warning-ink' }}"
+                        aria-hidden="true"
+                        @class([
+                            'grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-current/20 shadow-[0_3px_0_rgb(var(--color-line))]',
+                            'bg-primary-tint text-primary-ink' => $completed || $inProgress || $canStart,
+                            'bg-warning-tint text-warning-ink' => ! ($completed || $inProgress || $canStart),
+                        ])
                     >
-                        {{ $formIsReady ? 'Form Ready' : 'Form Incomplete' }}
+                        <x-admin.icon name="mock-board" class="h-5 w-5" />
                     </span>
+
+                    <div>
+                        <p class="text-xs font-semibold text-ink-muted">Exam status</p>
+                        <h2 id="mock-board-status" class="font-display text-xl font-extrabold leading-tight text-ink">
+                            {{ $statusTitle }}
+                        </h2>
+                    </div>
                 </div>
 
-                <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($availability as $subject)
-                        @php
-                            $subjectReady =
-                                $subject['available'] === $subject['required'];
-                        @endphp
+                @if ($reason)
+                    <p class="mt-4 text-sm leading-relaxed text-ink-muted">{{ $reason }}</p>
+                @elseif ($canStart && ! $completed && ! $inProgress)
+                    <p class="mt-4 text-sm leading-relaxed text-ink-muted">
+                        Your {{ $minutes }}-minute timer begins when you start the post-test.
+                    </p>
+                @endif
 
-                        <div class="rounded-2xl border-2 border-line bg-surface-2 p-4">
-                            <div class="flex items-start justify-between gap-3">
-                                <div>
-                                    <p class="font-display text-[10px] font-black uppercase tracking-wider text-primary">
-                                        Subject {{ $subject['domain_number'] }}
-                                    </p>
+                <div class="mt-4">
+                    @if ($completed)
+                        <x-ui.button :href="route('mock-board.results', ['session' => $completed->session_id])" class="w-full">
+                            View Results
+                        </x-ui.button>
+                    @elseif ($inProgress)
+                        <x-ui.button :href="route('mock-board.take', ['session' => $inProgress->session_id])" class="w-full">
+                            Resume Post-Test
+                        </x-ui.button>
+                    @elseif ($canStart)
+                        <form method="POST" action="{{ route('mock-board.start') }}">
+                            @csrf
 
-                                    <h3 class="mt-1 font-display text-sm font-black leading-snug text-ink">
-                                        {{ $subject['domain_name'] }}
-                                    </h3>
-                                </div>
-
-                                <span
-                                    class="shrink-0 rounded-lg px-2 py-1 font-mono text-[11px] font-bold
-                                        {{ $subjectReady
-                                            ? 'bg-success-tint text-success-ink'
-                                            : 'bg-danger-tint text-danger-ink' }}"
-                                >
-                                    {{ $subject['available'] }}/{{ $subject['required'] }}
-                                </span>
-                            </div>
-                        </div>
-                    @endforeach
+                            <x-ui.button type="submit" class="w-full">
+                                Start Post-Test
+                            </x-ui.button>
+                        </form>
+                    @else
+                        <x-ui.button variant="secondary" :disabled="true" class="w-full">
+                            Post-Test Unavailable
+                        </x-ui.button>
+                    @endif
                 </div>
             </section>
 
+            <div class="min-w-0 space-y-6 lg:col-span-3 lg:col-start-1 lg:row-start-1">
+                <section aria-labelledby="mock-board-overview" class="{{ $cardClasses }} p-4 sm:p-6">
+                    <span class="inline-flex rounded-lg border border-primary-ink/25 bg-primary-tint px-2 py-1 text-xs font-bold text-primary-ink">
+                        Form B
+                    </span>
+
+                    <h2 id="mock-board-overview" class="mt-3 font-display text-2xl font-extrabold leading-tight text-ink sm:text-3xl">
+                        Pharmacy Mock Board Assessment
+                    </h2>
+
+                    <p class="mt-2 text-sm leading-relaxed text-ink-muted">
+                        This assessment measures your pharmacy knowledge after using CitiRx.
+                    </p>
+
+                    <dl class="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+                        @foreach (['Questions' => $questionCount, 'Minutes' => $minutes, 'Subjects' => $subjectCount] as $label => $value)
+                            <div class="flex min-w-0 flex-col rounded-xl border border-primary-ink/20 bg-surface-2 p-2 shadow-[0_4px_0_rgb(var(--color-line))] sm:p-3">
+                                <dt class="order-2 mt-1 text-xs font-semibold text-ink-muted">{{ $label }}</dt>
+                                <dd class="order-1 font-display text-xl font-extrabold tabular-nums text-primary-ink sm:text-2xl">{{ $value }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </section>
+
+                <section aria-labelledby="mock-board-rules" class="{{ $cardClasses }} p-4 sm:p-6">
+                    <h2 id="mock-board-rules" class="font-display text-lg font-extrabold text-ink">
+                        Before you begin
+                    </h2>
+
+                    <ul class="mt-3 list-disc space-y-2 pl-4 text-sm leading-relaxed text-ink-muted marker:text-primary-ink">
+                        <li>
+                            <strong class="text-ink">Navigate freely.</strong>
+                            Questions appear in a saved randomized order. You can skip questions and return to them.
+                        </li>
+                        <li>
+                            <strong class="text-ink">Watch the timer.</strong>
+                            Answers save as you go and submit automatically when time runs out.
+                            Skipped questions still count toward the total score.
+                        </li>
+                        <li>
+                            <strong class="text-ink">Feedback is hidden during the exam.</strong>
+                            The post-test does not affect XP, streaks, badges, or mastery.
+                        </li>
+                    </ul>
+                </section>
+
+                <details close class="{{ $cardClasses }} group p-2">
+                    <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-primary-ink/25 bg-surface-2 px-3 py-3 shadow-[0_4px_0_rgb(var(--color-primary-lip)/0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ink active:translate-y-[3px] active:shadow-[0_1px_0_rgb(var(--color-primary-lip)/0.45)] motion-safe:transition-[transform,box-shadow] motion-safe:duration-100 [&::-webkit-details-marker]:hidden">
+                        <span>
+                            <span class="block font-display text-sm font-extrabold text-ink">Subject breakdown</span>
+                            <span class="mt-1 block text-xs text-ink-muted">
+                                {{ $questionCount }} questions across {{ $subjectCount }}
+                                {{ \Illuminate\Support\Str::plural('subject', $subjectCount) }}
+                            </span>
+                        </span>
+
+                        <span aria-hidden="true" class="shrink-0 text-lg font-semibold text-primary-ink">
+                            <span class="group-open:hidden">+</span>
+                            <span class="hidden group-open:inline">−</span>
+                        </span>
+                    </summary>
+
+                    <ol class="mx-2 mt-4 divide-y divide-line border-t border-line text-sm sm:mx-3">
+                        @foreach ($subjects as $subject)
+                            @php($ready = $subject['available'] === $subject['required'])
+
+                            <li class="flex items-center gap-2 py-3 sm:gap-3">
+                                <span aria-hidden="true" class="w-6 shrink-0 text-xs tabular-nums text-ink-muted">
+                                    {{ str_pad((string) $subject['domain_number'], 2, '0', STR_PAD_LEFT) }}
+                                </span>
+
+                                <span class="min-w-0 flex-1 break-words font-semibold text-ink">
+                                    {{ $subject['domain_name'] }}
+                                </span>
+
+                                <span @class([
+                                    'shrink-0 text-right text-xs tabular-nums',
+                                    'text-ink-muted' => $ready,
+                                    'rounded-md bg-warning-tint px-2 py-1 font-semibold text-warning-ink' => ! $ready,
+                                ])>
+                                    @if ($ready)
+                                        {{ $subject['required'] }} {{ \Illuminate\Support\Str::plural('item', $subject['required']) }}
+                                    @else
+                                        {{ $subject['available'] }}/{{ $subject['required'] }} ready
+                                    @endif
+                                </span>
+                            </li>
+                        @endforeach
+                    </ol>
+                </details>
+            </div>
         </div>
     </div>
 </x-app-layout>

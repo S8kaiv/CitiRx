@@ -165,10 +165,10 @@
                     Practice to Earn XP
                 </a>
 
-                <a href="{{ route('dashboard') }}"
+                <a href="{{ route('profile.edit') }}"
                    style="--lip: #CBD5E1;"
                    class="btn-press w-full sm:w-auto rounded-2xl border-2 border-b-4 border-slate-300 bg-white px-8 py-3.5 text-center font-display text-xs font-black uppercase tracking-wider text-slate-700 transition hover:bg-slate-50">
-                    Back to Dashboard
+                    Back to Profile
                 </a>
             </div>
 

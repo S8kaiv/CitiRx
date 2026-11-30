@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-ui.page-header class="rx-student-dashboard-header" description="PhLE Adaptive Review Engine">
+        <x-ui.page-header class="rx-student-dashboard-header">
             <x-slot:title>
                 <span class="block lg:hidden">Dashboard</span>
                 <span class="hidden lg:block">Student Dashboard</span>
@@ -69,12 +69,14 @@
                 'hex' => '#94A3B8',
             ],
         };
+
+        $diagnosticUrl = $inProgressDiagnostic ? route('diagnostic.take', ['session' => $inProgressDiagnostic->session_id]) : route('diagnostic.intro');
     @endphp
 
     <div class="py-6 font-sans text-slate-900 antialiased">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             <section x-cloak x-show="previewThemeId" aria-labelledby="theme-preview-title"
-                class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4">
+                class="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
                 <div class="flex items-center gap-3">
                     @foreach (config('student-themes') as $theme)
                         <template x-if="previewThemeId === @js($theme['id'])">
@@ -96,83 +98,61 @@
 
 
             {{-- Welcome Bar --}}
-            <div
-                class="flex items-center justify-between rounded-3xl border-2 border-b-4 border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
-                <div class="flex items-center gap-4">
-                    <div>
-                        <h2 class="font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-                            Welcome back, {{ method_exists($user, 'fullName') ? $user->fullName() : $user->name }}!
-                        </h2>
-                        <p class="text-xs font-medium text-muted-ink mt-0.5">
-                            @if ($user->cohort)
-                                <span class="font-semibold text-slate-800">{{ $user->cohort->cohort_name }}</span> ·
-                            @endif
-                            Maintain your daily practice to climb through the readiness ranks.
-                            <span class="mt-2 block">Streak credit: complete a session with at least 10 non-speed-flagged answers and 70% accuracy, once per Manila day.</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <p class="font-display text-base font-bold text-ink">
+                Welcome back, {{ $user->fullName() }}!
+            </p>
 
             <div class="grid gap-6 lg:grid-cols-5">
-                @if (!$user->is_diagnostic_completed)
-                    <section
-                        class="relative overflow-hidden rounded-[1.5rem] border-2 border-b-4 border-primary/40 bg-primary-tint/40 p-6 sm:p-8 shadow-sm lg:col-span-3">
-                        <span
-                            class="inline-flex items-center rounded-full border border-primary/30 bg-white px-3 py-1 font-display text-xs font-bold text-primary shadow-sm">
-                            Step 1: Baseline Assessment
+                <section
+                    class="relative overflow-hidden rounded-[1.5rem] border-2 border-b-4 border-primary/30 bg-primary-tint/40 p-6 shadow-sm sm:p-8 lg:col-span-3"
+                >
+                    @if ($inProgressPractice)
+                        <span class="mb-3 inline-flex items-center gap-1.5 rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
+                            <span class="h-2 w-2 animate-pulse rounded-full bg-gold"></span>
+                            In progress
                         </span>
-                        <h2 class="mt-3 font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                            Complete Your Diagnostic
-                        </h2>
-                        <p class="mt-2 max-w-lg text-sm leading-relaxed text-slate-700">
-                            CitiRx uses Bayesian Knowledge Tracing (BKT) to pinpoint your exact competencies. Start
-                            your baseline test to unlock adaptive practice.
-                        </p>
-                        <div class="mt-6">
-                            <a href="{{ $inProgressDiagnostic ? route('diagnostic.take', ['session' => $inProgressDiagnostic->session_id]) : route('diagnostic.intro') }}"
-                                style="--lip: rgb(var(--color-primary-lip));"
-                                class="btn-press inline-flex items-center rounded-2xl bg-primary px-7 py-3.5 font-display text-base font-bold text-white shadow-md">
-                                {{ $inProgressDiagnostic ? 'Resume Diagnostic' : 'Start Diagnostic' }}
-                            </a>
-                        </div>
-                    </section>
-                @else
-                    <section
-                        class="relative overflow-hidden rounded-[1.5rem] border-2 border-b-4 border-primary/30 bg-primary-tint/40 p-6 sm:p-8 shadow-sm lg:col-span-3">
-                        @if ($inProgressPractice)
-                            <span
-                                class="mb-3 inline-flex items-center gap-1.5 rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
-                                <span class="h-2 w-2 animate-pulse rounded-full bg-gold"></span>
-                                In progress
-                            </span>
+                    @endif
+
+                    <h2 class="font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">
+                        Adaptive Practice
+                    </h2>
+
+                    <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-700">
+                        @if ($user->is_diagnostic_completed)
+                            Continue targeted practice sessions to expand your mastery scores across pharmacy domains.
+                        @else
+                            Complete your diagnostic to unlock adaptive practice.
                         @endif
+                    </p>
 
-                        <h2 class="font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                            Adaptive Practice
-                        </h2>
-                        <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-700">
-                            Continue targeted practice sessions to expand your mastery scores across pharmacy
-                            domains.
-                        </p>
-
-                        <div class="mt-6 flex flex-wrap items-center gap-4">
-                            <a href="{{ $inProgressPractice ? route('practice.show', ['session' => $inProgressPractice->session_id]) : route('practice.intro') }}"
-                                style="--lip: rgb(var(--color-primary-lip));"
-                                class="btn-press inline-flex items-center rounded-2xl bg-primary px-6 py-3 font-display text-base font-bold text-white shadow-md">
-                                {{ $inProgressPractice ? 'Resume Session' : 'Start Practice Session' }}
-                            </a>
-
-                            <a href="{{ route('readiness.show') }}"
-                                class="rx-student-report-link font-display text-sm font-bold text-primary transition hover:underline">
-                                Readiness Report →
-                            </a>
-                        </div>
-                    </section>
-                @endif
+                    <div class="mt-6 flex flex-wrap items-center gap-4">
+                        @if (! $user->is_diagnostic_completed)
+                            <x-ui.button class="practice-cta" :href="$diagnosticUrl">
+                                <span class="practice-cta-icon">
+                                    <x-admin.icon name="practice" class="h-5 w-5" />
+                                </span>
+                                {{ $inProgressDiagnostic ? 'Resume Diagnostic' : 'Start Diagnostic' }}
+                            </x-ui.button>
+                        @elseif ($inProgressPractice)
+                            <x-ui.button class="practice-cta" :href="route('practice.show', ['session' => $inProgressPractice->session_id])">
+                                <span class="practice-cta-icon">
+                                    <x-admin.icon name="practice" class="h-5 w-5" />
+                                </span>
+                                Resume Session
+                            </x-ui.button>
+                        @else
+                            <x-ui.button class="practice-cta" aria-haspopup="dialog" aria-controls="practice-setup-dialog" x-on:click="$dispatch('open-modal', 'practice-setup')">
+                                <span class="practice-cta-icon">
+                                    <x-admin.icon name="practice" class="h-5 w-5" />
+                                </span>
+                                Practice
+                            </x-ui.button>
+                        @endif
+                    </div>
+                </section>
 
                 <aside class="rounded-3xl border-2 border-b-4 border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-2">
-                    <h2 class="font-display text-lg font-black text-slate-900">Your Progress</h2>
+                    <h2 class="font-display text-lg font-black text-slate-900">Progress</h2>
 
                     <div @class([
                         'mt-4 grid items-center gap-5',
@@ -246,85 +226,10 @@
             @if ($user->is_diagnostic_completed)
                 <x-study-plan :recommendation="$studyRecommendation" :dashboard="true" />
             @endif
-
-            <div class="grid gap-5 sm:grid-cols-3">
-
-                {{-- Rx Vault Tile (Rose Theme) --}}
-                <div
-                    class="flex flex-col justify-between rounded-3xl border-2 border-b-4 border-rose-300 bg-white p-5 sm:p-6 shadow-sm">
-                    <div>
-                        <div
-                            class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-b-3 border-rose-300 bg-rose-100 text-2xl shadow-2xs">
-                            💊
-                        </div>
-                        <h4 class="mt-4 font-display text-lg font-black text-slate-900">Rx Vault</h4>
-                        <p class="text-xs font-semibold text-muted-ink mt-0.5">
-                            @if ($activeVaultCount > 0)
-                                <span class="font-bold text-slate-900">{{ $activeVaultCount }}</span>
-                                {{ \Illuminate\Support\Str::plural('item', $activeVaultCount) }} to review.
-                            @else
-                                No pending items.
-                            @endif
-                        </p>
-                    </div>
-                    <div class="mt-6">
-                        <a href="{{ route('vault.index') }}" style="--lip: #BE123C;"
-                            class="btn-press block w-full rounded-2xl bg-rose-500 py-3 text-center font-display text-xs font-black uppercase tracking-wider text-white shadow-md transition hover:bg-rose-600">
-                            Open Vault
-                        </a>
-                    </div>
-                </div>
-
-                {{-- Bookmarks Tile (Amber Theme) --}}
-                <div
-                    class="flex flex-col justify-between rounded-3xl border-2 border-b-4 border-amber-300 bg-white p-5 sm:p-6 shadow-sm">
-                    <div>
-                        <div
-                            class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-b-3 border-amber-300 bg-amber-100 text-2xl shadow-2xs">
-                            ⭐
-                        </div>
-                        <h4 class="mt-4 font-display text-lg font-black text-slate-900">Bookmarks</h4>
-                        <p class="text-xs font-semibold text-muted-ink mt-0.5">
-                            @if (($bookmarkCount ?? 0) > 0)
-                                <span class="font-bold text-slate-900">{{ $bookmarkCount }}</span>
-                                {{ \Illuminate\Support\Str::plural('question', $bookmarkCount) }} starred.
-                            @else
-                                No starred questions.
-                            @endif
-                        </p>
-                    </div>
-                    <div class="mt-6">
-                        <a href="{{ route('vault.index', ['tab' => 'bookmarks']) }}" style="--lip: #B45309;"
-                            class="btn-press block w-full rounded-2xl bg-amber-500 py-3 text-center font-display text-xs font-black uppercase tracking-wider text-white shadow-md transition hover:bg-amber-600">
-                            View Bookmarks
-                        </a>
-                    </div>
-                </div>
-
-                {{-- Achievements Tile (Indigo Theme) --}}
-                <div
-                    class="flex flex-col justify-between rounded-3xl border-2 border-b-4 border-indigo-300 bg-white p-5 sm:p-6 shadow-sm">
-                    <div>
-                        <div
-                            class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-b-3 border-indigo-300 bg-indigo-100 text-2xl shadow-2xs">
-                            🏆
-                        </div>
-                        <h4 class="mt-4 font-display text-lg font-black text-slate-900">Badges</h4>
-                        <p class="text-xs font-semibold text-muted-ink mt-0.5">
-                            <span class="font-bold text-slate-900">{{ $unlockedBadgeCount }}</span> of
-                            {{ $totalBadgeCount }} unlocked
-                        </p>
-                    </div>
-                    <div class="mt-6">
-                        <a href="{{ route('badges.index') }}" style="--lip: #4338CA;"
-                            class="btn-press block w-full rounded-2xl bg-indigo-600 py-3 text-center font-display text-xs font-black uppercase tracking-wider text-white shadow-md transition hover:bg-indigo-700">
-                            View Badges
-                        </a>
-                    </div>
-                </div>
-
-            </div>
         </div>
     </div>
+    <x-modal name="practice-setup" max-width="xl" blur-backdrop :show="request()->boolean('practice') || $errors->hasAny(['length', 'domain_filter_id'])">
+        @include('practice.setup')
+    </x-modal>
     <x-study-coach />
 </x-app-layout>
