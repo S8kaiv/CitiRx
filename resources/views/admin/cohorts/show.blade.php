@@ -91,7 +91,7 @@
                                     {{ $student->form_a_complete ? 'Form A completed' : 'Form A pending' }}
                                 </x-ui.badge>
                                 <x-ui.badge :variant="$student->form_b_finalized ? 'success' : 'neutral'">
-                                    {{ $student->form_b_complete ? 'Form B finalized' : 'Form B pending' }}
+                                    {{ $student->form_b_finalized ? 'Form B finalized' : 'Form B pending' }}
                                 </x-ui.badge>
                             </div>
 
