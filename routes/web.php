@@ -19,6 +19,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Dean\ResearchFormReviewController;
 use App\Http\Controllers\Dean\WorkspaceController;
 use App\Http\Controllers\DiagnosticController;
+use App\Http\Controllers\DiagnosticMakeupController;
 use App\Http\Controllers\FacultyDashboardController;
 use App\Http\Controllers\FacultyInterventionController;
 use App\Http\Controllers\FlashcardController;
@@ -672,6 +673,9 @@ Route::middleware(['auth', 'verified', 'dean'])
         Route::get('/', [WorkspaceController::class, 'index'])->name('dashboard');
         Route::get('/students/{student}', [WorkspaceController::class, 'student'])->whereUuid('student')->name('students.show');
         Route::patch('/students/{student}/name', [WorkspaceController::class, 'updateName'])->whereUuid('student')->name('students.name');
+        Route::post('/students/{student}/diagnostic-makeup', DiagnosticMakeupController::class)
+            ->whereUuid('student')
+            ->name('students.diagnostic-makeup.store');
         Route::post('/students/{student}/interventions', [WorkspaceController::class, 'assignIntervention'])
             ->whereUuid('student')
             ->name('students.interventions.store');
@@ -925,6 +929,10 @@ Route::middleware([
         )
             ->whereUuid('userId')
             ->name('users.edit');
+
+        Route::post('/users/{student}/diagnostic-makeup', DiagnosticMakeupController::class)
+            ->whereUuid('student')
+            ->name('users.diagnostic-makeup.store');
 
         Route::post('/users/{userId}/verify-email', [UserController::class, 'verifyEmail'])
             ->whereUuid('userId')

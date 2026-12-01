@@ -9,6 +9,8 @@
                 <ul class="mt-4 divide-y divide-line">@foreach($breakdown['domains'] as $domain)<li class="flex justify-between gap-4 py-3 text-ink"><span>{{ $domain['domain_name'] }}</span><span>{{ number_format($domain['mastery'] * 100, 1) }}%</span></li>@endforeach</ul>
             @endif
         </x-ui.card>
+        <x-ui.diagnostic-makeup :student="$student" :action="route('dean.students.diagnostic-makeup.store', $student)" />
+
         <x-ui.card id="assign-intervention" class="space-y-4">
             <h2 class="text-lg font-bold text-ink">Assign intervention</h2>
 

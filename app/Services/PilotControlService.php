@@ -317,15 +317,19 @@ class PilotControlService
         });
     }
 
-    public function assertDiagnosticStartAllowed(): void
+    public function diagnosticRequiresMakeup(): bool
     {
-        $control = PilotControl::query()->sole();
+        $control = PilotControl::query()->sharedLock()->sole();
 
-        if (! $control->diagnosticIsOpen()) {
-            throw new LogicException(
-                'The official diagnostic is not currently open.',
-            );
+        if ($control->diagnosticIsOpen()) {
+            return false;
         }
+
+        if ($control->postTestIsOpen()) {
+            return true;
+        }
+
+        throw new LogicException('The official diagnostic is not currently open.');
     }
 
     public function assertPostTestStartAllowed(): void

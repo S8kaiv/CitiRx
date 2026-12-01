@@ -168,32 +168,59 @@
                     </div>
                 @endif
             @else
-                <h2 class="text-lg font-bold text-ink">Student readiness</h2>
-                <p class="text-sm text-ink-muted">Open a student record to review readiness or assign an intervention.</p>
+                <h2 class="text-lg font-bold text-ink">Student assessments</h2>
 
                 @if ($results->isNotEmpty())
                     <div aria-hidden="true"
-                        class="hidden grid-cols-4 gap-4 rounded-lg bg-surface-2 px-3 py-2 text-sm font-semibold text-ink-muted md:grid">
-                        <span>Student</span>
-                        <span>Cohort</span>
-                        <span>Readiness status</span>
+                        class="hidden gap-4 rounded-lg bg-surface-2 px-3 py-2 text-sm font-semibold text-ink-muted lg:grid lg:grid-cols-[1.25fr_1fr_1fr_auto]">
+                        <span>Student / cohort</span>
+                        <span>Diagnostic (Form A)</span>
+                        <span>Mock Board (Form B)</span>
                         <span class="text-right">Action</span>
                     </div>
                 @endif
 
                 <ul class="divide-y divide-line">
                     @forelse ($results as $student)
-                        <li class="grid gap-2 px-3 py-3 text-sm md:grid-cols-4 md:items-center md:gap-4">
-                            <p class="min-w-0 break-words font-semibold text-ink">{{ $student->fullName() }}</p>
-                            <p class="min-w-0 break-words text-ink-muted">{{ $student->cohort?->cohort_name ?? 'No cohort' }}</p>
-                            <div>
-                                <x-ui.badge>
-                                    {{ $student->is_diagnostic_completed
-                                        ? ($student->knowledge_states_count > 0 ? 'Readiness available' : 'Readiness pending')
-                                        : 'Diagnostic pending' }}
-                                </x-ui.badge>
+                        <li class="grid gap-3 px-3 py-4 text-sm sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_auto] lg:items-center lg:gap-4">
+                            <div class="min-w-0 break-words sm:col-span-2 lg:col-span-1">
+                                <p class="font-semibold text-ink">{{ $student->fullName() }}</p>
+                                <p class="text-ink-muted">{{ $student->cohort?->cohort_name ?? 'No cohort' }}</p>
                             </div>
-                            <div class="mt-1 md:mt-0 md:justify-self-end">
+
+                            @foreach (['diagnostic' => 'Diagnostic (Form A)', 'mock_board' => 'Mock Board (Form B)'] as $type => $label)
+                                @php
+                                    $attempt = $student->assessmentSessions->firstWhere('session_type', $type);
+                                    $isMockBoard = $type === 'mock_board';
+                                    $total = $attempt?->total_items ?: $attempt?->target_length;
+                                    [$statusLabel, $variant] = match (true) {
+                                        $attempt === null => ['Not started', 'neutral'],
+                                        $attempt->completed_at === null => ['In progress', 'info'],
+                                        $attempt->submission_reason === 'expired' => ['Timed out', 'warning'],
+                                        $isMockBoard && $attempt->answered_items < $total => [
+                                            $attempt->submission_reason === 'manual' ? 'Submitted incomplete' : 'Finalized incomplete',
+                                            'warning',
+                                        ],
+                                        default => ['Completed', 'success'],
+                                    };
+                                @endphp
+
+                                <div class="min-w-0 space-y-1" aria-label="{{ $label }}" role="group">
+                                    <p class="font-semibold text-ink lg:hidden">{{ $label }}</p>
+                                    <x-ui.badge :variant="$variant">{{ $statusLabel }}</x-ui.badge>
+                                    @if ($attempt?->completed_at && $total > 0)
+                                        <p class="font-semibold tabular-nums text-ink">
+                                            {{ $attempt->correct_items }}/{{ $total }}
+                                            ({{ number_format(100 * $attempt->correct_items / $total, 2) }}%)
+                                        </p>
+                                    @endif
+                                    @if ($isMockBoard && $attempt?->completed_at && $total > 0 && $attempt->answered_items < $total)
+                                        <p class="text-xs text-ink-muted">{{ $attempt->answered_items }} of {{ $total }} answered</p>
+                                    @endif
+                                </div>
+                            @endforeach
+
+                            <div class="sm:col-span-2 lg:col-span-1 lg:justify-self-end">
                                 <x-ui.button variant="secondary" :href="route('dean.students.show', $student)"
                                     :aria-label="'View student '.$student->fullName()">
                                     View student
