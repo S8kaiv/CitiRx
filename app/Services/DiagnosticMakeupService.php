@@ -36,7 +36,7 @@ class DiagnosticMakeupService
             $student = User::query()->lockForUpdate()->findOrFail($student->getKey());
             abort_unless($student->role === 'student', 404);
 
-            if (! PilotControl::query()->sharedLock()->sole()->postTestIsOpen()) {
+            if (! PilotControl::query()->lockForUpdate()->sole()->postTestIsOpen()) {
                 throw ValidationException::withMessages([
                     'makeup_reason' => 'Form A make-ups can only be granted during Post Test Open.',
                 ]);
