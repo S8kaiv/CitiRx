@@ -319,7 +319,7 @@ class PilotControlService
 
     public function diagnosticRequiresMakeup(): bool
     {
-        $control = PilotControl::query()->sharedLock()->sole();
+        $control = PilotControl::query()->lockForUpdate()->sole();
 
         if ($control->diagnosticIsOpen()) {
             return false;
