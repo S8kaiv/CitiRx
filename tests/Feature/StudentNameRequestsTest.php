@@ -42,7 +42,8 @@ it('shows pending requests and an honest missing diagnostic state in the Dean wo
     pendingNameRequest($student);
 
     $this->actingAs(User::factory()->create(['role' => 'dean']))->get(route('dean.dashboard'))->assertOk()->assertViewHas('pendingNames', 1)
-        ->assertSeeText('Name requests')->assertSeeText('Diagnostic pending');
+        ->assertSeeText('Name requests')
+        ->assertSeeTextInOrder([$student->fullName(), 'Diagnostic (Form A)', 'Not started', 'Mock Board (Form B)']);
 
     $this->get(route('dean.students.show', $student))->assertOk()->assertSeeText('Diagnostic not completed');
 });
