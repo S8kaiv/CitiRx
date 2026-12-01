@@ -50,6 +50,8 @@
                 <x-ui.alert variant="danger">{{ session('error') }}</x-ui.alert>
             @endif
 
+            <x-ui.diagnostic-makeup :student="$managedUser" :action="route('admin.users.diagnostic-makeup.store', $managedUser)" />
+
             @if (! $managedUser->trashed() && $managedUser->role === 'student' && ! $managedUser->hasVerifiedEmail())
                 <form method="POST"
                     action="{{ route('admin.users.verify-email', ['userId' => $managedUser->user_id]) }}"

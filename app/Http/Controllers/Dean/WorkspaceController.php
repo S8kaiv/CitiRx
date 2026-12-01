@@ -41,7 +41,18 @@ class WorkspaceController extends Controller
         } else {
             $term = $filters['q'] ?? null;
 
-            $results = User::query()->where('role', 'student')->with('cohort')->withCount('knowledgeStates')
+            $results = User::query()->where('role', 'student')
+                ->with([
+                    'cohort',
+                    'assessmentSessions' => fn ($query) => $query
+                        ->where(fn ($query) => $query
+                            ->where(['session_type' => 'diagnostic', 'research_phase' => 'pre_test'])
+                            ->orWhere(['session_type' => 'mock_board', 'research_phase' => 'post_test']))
+                        ->withCount(['responses as answered_items' => fn ($query) => $query->whereNotNull('selected_choice_id')])
+                        ->orderByDesc('completed_at')
+                        ->orderByDesc('started_at')
+                        ->orderByDesc('session_id'),
+                ])
                 ->when($cohortId, fn ($query) => $query->where('cohort_id', $cohortId))
                 ->when(filled($term), fn ($query) => $query->where(fn ($query) => $query
                     ->where('first_name', 'like', '%'.addcslashes($term, '\\%_').'%')

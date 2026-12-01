@@ -25,6 +25,7 @@ class DiagnosticService
         protected ResearchFormService $researchForms,
         protected QuestionUsageService $questionUsage,
         protected PilotControlService $pilotControls,
+        protected DiagnosticMakeupService $makeups,
     ) {}
 
     /**
@@ -85,8 +86,10 @@ class DiagnosticService
                 return $existingSession;
             }
 
-            $this->pilotControls
-                ->assertDiagnosticStartAllowed();
+            $usesMakeup = $this->pilotControls->diagnosticRequiresMakeup();
+            if ($usesMakeup && $this->makeups->activeExpiry($user) === null) {
+                throw new LogicException('The official diagnostic is not currently open.');
+            }
 
             $formVersion = $this
                 ->researchForms
@@ -125,6 +128,10 @@ class DiagnosticService
 
                 'started_at' => $startedAt,
             ]);
+
+            if ($usesMakeup) {
+                $this->makeups->consume($user, $session);
+            }
 
             $this->questionUsage->markServed(
                 $questions->pluck(

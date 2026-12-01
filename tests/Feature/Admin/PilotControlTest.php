@@ -385,6 +385,63 @@ test('an emergency override cannot start official collection', function (): void
         ->toBe(PilotControl::PHASE_SETUP);
 });
 
+test('a staff make-up grant lets only its student start Form A once during post test open', function (string $role, string $routeName): void {
+    $admin = pilotAdministrator();
+    $reviewer = $role === 'admin' ? $admin : User::factory()->create(['role' => 'dean']);
+    pilotMakeResearchFormsReady($admin);
+    pilotSetState(PilotControl::PHASE_POST_TEST_OPEN, $admin);
+    $student = User::factory()->create(['role' => 'student']);
+    $other = User::factory()->create(['role' => 'student']);
+    $route = route($routeName, $student);
+    $payload = [
+        'makeup_expires_at' => now()->addHour()->setTimezone('Asia/Manila')->format('Y-m-d\TH:i'),
+        'makeup_reason' => 'Approved Form A make-up for the missed sitting.',
+    ];
+
+    $this->actingAs($other)->post($route, $payload)->assertForbidden();
+    $this->actingAs($reviewer)->post($route, $payload)->assertSessionHasNoErrors()->assertSessionHas('status');
+
+    $this->assertDatabaseHas('admin_audit_logs', [
+        'admin_id' => $reviewer->getKey(),
+        'action' => 'diagnostic.makeup_granted',
+        'target_id' => $student->getKey(),
+        'reason' => $payload['makeup_reason'],
+    ]);
+
+    $diagnostics = app(DiagnosticService::class);
+    expect(fn () => $diagnostics->startSession($other))->toThrow(LogicException::class);
+    $attempt = $diagnostics->startSession($student);
+    expect($diagnostics->startSession($student)->getKey())->toBe($attempt->getKey());
+
+    $this->assertDatabaseHas('diagnostic_makeups', [
+        'student_id' => $student->getKey(),
+        'granted_by' => $reviewer->getKey(),
+        'session_id' => $attempt->getKey(),
+    ]);
+    expect(PilotControl::query()->sole()->phase)->toBe(PilotControl::PHASE_POST_TEST_OPEN);
+})->with([
+    'administrator' => ['admin', 'admin.users.diagnostic-makeup.store'],
+    'dean' => ['dean', 'dean.students.diagnostic-makeup.store'],
+]);
+
+test('an expired Form A make-up cannot start an attempt', function (): void {
+    $admin = pilotAdministrator();
+    pilotSetState(PilotControl::PHASE_POST_TEST_OPEN, $admin);
+    $student = User::factory()->create(['role' => 'student']);
+    $this->actingAs($admin)->post(route('admin.users.diagnostic-makeup.store', $student), [
+        'makeup_expires_at' => now()->addHour()->setTimezone('Asia/Manila')->format('Y-m-d\TH:i'),
+        'makeup_reason' => 'Approved Form A make-up for the missed sitting.',
+    ])->assertSessionHasNoErrors()->assertSessionHas('status');
+
+    $this->travel(2)->hours();
+    expect(fn () => app(DiagnosticService::class)->startSession($student))
+        ->toThrow(LogicException::class, 'The official diagnostic is not currently open.');
+    $this->assertDatabaseMissing('assessment_sessions', [
+        'user_id' => $student->getKey(),
+        'session_type' => 'diagnostic',
+    ]);
+});
+
 test('a closed diagnostic blocks a new session', function (): void {
     $administrator = pilotAdministrator();
     pilotSetState(PilotControl::PHASE_CLOSED, $administrator);
