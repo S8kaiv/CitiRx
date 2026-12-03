@@ -36,7 +36,7 @@ class AuditLogController extends Controller
             ])
             ->latest('created_at')
             ->latest('log_id')
-            ->paginate(40)
+            ->paginate(20)
             ->withQueryString();
 
         return view(

@@ -238,7 +238,7 @@
             str_contains($tierName, 'intermediate')
                 => 'ring-2 ring-[#F5A623] border-[#F5A623]/40 bg-[#F5A623]/10 text-[#B45309] shadow-[0_0_10px_rgba(245,166,35,0.3)]',
 
-            default => 'ring-2 ring-slate-300 border-slate-200 bg-surface-2 text-ink',
+            default => 'border-line bg-surface-2 text-ink',
         };
 
         /*
@@ -250,6 +250,18 @@
             str_contains($tierName, 'intermediate') => 'bg-[#F5A623] text-white',
             default => 'bg-slate-700 text-white',
         };
+
+        $adminMoreActive = $authUser?->role === 'admin' && request()->routeIs(
+            'admin.cohorts.*',
+            'admin.questions.*',
+            'admin.practice-questions.*',
+            'content.pearls.*',
+            'admin.research-participants.*',
+            'admin.research-analytics.*',
+            'admin.audit-logs.*',
+            'admin.system-health.*',
+            'profile.*',
+        );
     @endphp
 
     <div class="relative z-10 min-h-screen flex flex-col md:flex-row">
@@ -419,7 +431,7 @@
 
                         @if ($authUser?->role === 'admin')
                             <div class="admin-nav-group-label">
-                                Operations
+                                People &amp; Cohorts
                             </div>
 
                             <x-admin.nav-link
@@ -438,6 +450,10 @@
                                 :active="request()->routeIs('admin.cohorts.*')"
                             />
 
+                            <div class="admin-nav-group-label">
+                                Content &amp; Forms
+                            </div>
+
                             <x-admin.nav-link
                                 :href="route('admin.questions.index')"
                                 label="Question Bank"
@@ -452,10 +468,6 @@
                                 :active="request()->routeIs('content.pearls.*')"
                             />
 
-                            <div class="admin-nav-group-label">
-                                Research
-                            </div>
-
                             <x-admin.nav-link
                                 :href="route('admin.research-forms.index')"
                                 label="Research Forms"
@@ -466,6 +478,10 @@
                                     'research-editor.*',
                                 )"
                             />
+
+                            <div class="admin-nav-group-label">
+                                Research &amp; Pilot
+                            </div>
 
                             <x-admin.nav-link
                                 :href="route('admin.research-participants.index')"
@@ -478,16 +494,12 @@
 
                             <x-admin.nav-link
                                 :href="route('admin.research-analytics.index')"
-                                label="Analytics"
+                                label="Research Analytics"
                                 icon="analytics"
                                 :active="request()->routeIs(
                                     'admin.research-analytics.*',
                                 )"
                             />
-
-                            <div class="admin-nav-group-label">
-                                Governance
-                            </div>
 
                             <x-admin.nav-link
                                 :href="route('admin.pilot.index')"
@@ -495,6 +507,10 @@
                                 icon="pilot"
                                 :active="request()->routeIs('admin.pilot.*')"
                             />
+
+                            <div class="admin-nav-group-label">
+                                System
+                            </div>
 
                             <x-admin.nav-link
                                 :href="route('admin.audit-logs.index')"
@@ -511,13 +527,13 @@
                                 icon="health"
                                 :active="request()->routeIs(
                                     'admin.system-health.*',
-                                    )"
+                                )"
                             />
                         @endif
                     </nav>
                 </div>
 
-                <div class="mt-4 shrink-0 border-t-2 border-slate-100 pt-4">
+                <div class="mt-4 shrink-0 border-t-2 border-line pt-4">
                     <div class="mb-2 px-2">
                         <span
                             class="inline-flex rounded-lg bg-primary-tint px-2.5 py-1
@@ -540,32 +556,35 @@
                             title="Account Settings"
                             class="group flex min-w-0 flex-1 items-center gap-2.5
                                 rounded-2xl border-2 border-transparent p-2
-                                transition hover:border-slate-200 hover:bg-surface-2"
+                                transition-[background-color,border-color] duration-150 ease-out
+                                hover:border-line hover:bg-surface-2"
                         >
                             <div class="relative shrink-0">
                                 <div
                                     class="flex h-10 w-10 items-center justify-center
                                         rounded-xl border-2 border-b-4 font-display
-                                        text-xs font-black transition-all
+                                        text-xs font-black transition-[background-color,border-color,color] duration-150 ease-out
                                         {{ $tierRingClasses }}"
                                 >
                                     {{ $initials }}
                                 </div>
 
-                                <span
-                                    class="profile-level-badge absolute -bottom-1 -right-1 flex h-4 min-w-4
-                                        items-center justify-center rounded-full px-1
-                                        font-mono text-[9px] font-black shadow-xs
-                                        ring-2 ring-white {{ $levelBadgeBg }}"
-                                >
-                                    {{ $levelNumber }}
-                                </span>
+                                @if ($authUser?->role === 'student')
+                                    <span
+                                        class="profile-level-badge absolute -bottom-1 -right-1 flex h-4 min-w-4
+                                            items-center justify-center rounded-full px-1
+                                            font-mono text-[9px] font-black shadow-xs
+                                            ring-2 ring-surface {{ $levelBadgeBg }}"
+                                    >
+                                        {{ $levelNumber }}
+                                    </span>
+                                @endif
                             </div>
 
                             <div class="min-w-0 flex-1 text-left">
                                 <span
                                     class="block truncate font-display text-xs font-extrabold
-                                        text-ink transition group-hover:text-primary"
+                                        text-ink transition-colors duration-150 group-hover:text-primary"
                                 >
                                     {{ $displayName }}
                                 </span>
@@ -590,10 +609,10 @@
                                 type="submit"
                                 title="Log Out"
                                 aria-label="Log out"
-                                class="rounded-xl border-2 border-b-4 border-slate-200
-                                    p-2.5 text-ink-muted transition
+                                class="rounded-xl border-2 border-b-4 border-line
+                                    p-2.5 text-ink-muted transition-[background-color,color,transform] duration-150 ease-out
                                     hover:bg-surface-2 hover:text-ink
-                                    active:translate-y-0.5 active:border-b-2"
+                                    active:translate-y-0.5 active:border-b-2 motion-reduce:transform-none"
                             >
                                 <svg
                                     class="h-4 w-4"
@@ -680,16 +699,12 @@
                 @endif
 
                 @if ($authUser?->role === 'admin')
-                    @if ($authUser?->role === 'admin')
-                        <x-admin.mobile-link
-                            :href="route('admin.users.index')"
-                            label="Users"
-                            icon="users"
-                            :active="request()->routeIs(
-                                'admin.users.*',
-                            )"
-                        />
-                    @endif
+                    <x-admin.mobile-link
+                        :href="route('admin.users.index')"
+                        label="Users"
+                        icon="users"
+                        :active="request()->routeIs('admin.users.*')"
+                    />
 
                     <x-admin.mobile-link
                         :href="route('admin.research-forms.index')"
@@ -702,24 +717,28 @@
                         )"
                     />
 
-                    @if ($authUser?->role === 'admin')
-                        <x-admin.mobile-link
-                            :href="route('admin.pilot.index')"
-                            label="Pilot"
-                            icon="pilot"
-                            :active="request()->routeIs('admin.pilot.*')"
-                        />
-                    @endif
+                    <x-admin.mobile-link
+                        :href="route('admin.pilot.index')"
+                        label="Pilot"
+                        icon="pilot"
+                        :active="request()->routeIs('admin.pilot.*')"
+                    />
 
                     <div
-                        x-data
+                        x-data="{ menuOpen: false }"
                         class="app-mobile-more min-w-0"
                     >
                         <button
                             type="button"
-                            class="admin-mobile-link text-ink-muted"
+                            class="admin-mobile-link {{ $adminMoreActive ? 'text-primary' : 'text-ink-muted' }}"
+                            @if ($adminMoreActive) aria-current="page" @endif
                             aria-haspopup="dialog"
-                            x-on:click="$refs.adminMenu.showModal()"
+                            aria-controls="admin-mobile-menu"
+                            x-bind:aria-expanded="menuOpen ? 'true' : 'false'"
+                            x-on:click="
+                                $refs.adminMenu.showModal();
+                                menuOpen = true;
+                            "
                         >
                             <x-admin.icon
                                 name="menu"
@@ -730,11 +749,13 @@
                         </button>
 
                         <dialog
+                            id="admin-mobile-menu"
                             x-ref="adminMenu"
+                            x-on:close="menuOpen = false"
                             class="admin-mobile-dialog"
                             aria-labelledby="admin-mobile-menu-title"
                         >
-                            <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-slate-200 bg-surface px-5 py-4">
+                            <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-surface px-5 py-4">
                                 <div>
                                     <h2
                                         id="admin-mobile-menu-title"
@@ -763,17 +784,23 @@
                             </div>
 
                             <nav
-                                class="grid gap-1 p-4"
+                                class="grid gap-1 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
                                 aria-label="Additional administration"
                             >
+                                <div class="admin-nav-group-label">
+                                    People &amp; Cohorts
+                                </div>
+
                                 <x-admin.nav-link
                                     :href="route('admin.cohorts.index')"
                                     label="Cohorts"
                                     icon="cohorts"
-                                    :active="request()->routeIs(
-                                        'admin.cohorts.*',
-                                    )"
+                                    :active="request()->routeIs('admin.cohorts.*')"
                                 />
+
+                                <div class="admin-nav-group-label">
+                                    Content &amp; Forms
+                                </div>
 
                                 <x-admin.nav-link
                                     :href="route('admin.questions.index')"
@@ -789,66 +816,63 @@
                                     :href="route('content.pearls.index')"
                                     label="Micro Pearls"
                                     icon="pearls"
-                                    :active="request()->routeIs(
-                                        'content.pearls.*',
-                                    )"
+                                    :active="request()->routeIs('content.pearls.*')"
                                 />
 
                                 <x-admin.nav-link
-                                    :href="route(
-                                        'admin.research-form-imports.index',
-                                    )"
+                                    :href="route('admin.research-form-imports.index')"
                                     label="Research Imports"
                                     icon="imports"
-                                    :active="request()->routeIs(
-                                        'admin.research-form-imports.*',
-                                    )"
+                                    :active="request()->routeIs('admin.research-form-imports.*')"
                                 />
 
+                                <div class="admin-nav-group-label">
+                                    Research &amp; Pilot
+                                </div>
+
                                 <x-admin.nav-link
-                                    :href="route(
-                                        'admin.research-participants.index',
-                                    )"
+                                    :href="route('admin.research-participants.index')"
                                     label="Participant Scope"
                                     icon="participants"
-                                    :active="request()->routeIs(
-                                        'admin.research-participants.*',
-                                    )"
+                                    :active="request()->routeIs('admin.research-participants.*')"
                                 />
 
                                 <x-admin.nav-link
-                                    :href="route(
-                                        'admin.research-analytics.index',
-                                    )"
+                                    :href="route('admin.research-analytics.index')"
                                     label="Research Analytics"
                                     icon="analytics"
-                                    :active="request()->routeIs(
-                                        'admin.research-analytics.*',
-                                    )"
+                                    :active="request()->routeIs('admin.research-analytics.*')"
                                 />
+
+                                <div class="admin-nav-group-label">
+                                    System
+                                </div>
 
                                 <x-admin.nav-link
                                     :href="route('admin.audit-logs.index')"
                                     label="Audit History"
                                     icon="audit"
-                                    :active="request()->routeIs(
-                                        'admin.audit-logs.*',
-                                    )"
+                                    :active="request()->routeIs('admin.audit-logs.*')"
                                 />
 
                                 <x-admin.nav-link
-                                    :href="route(
-                                        'admin.system-health.index',
-                                    )"
+                                    :href="route('admin.system-health.index')"
                                     label="System Health"
                                     icon="health"
-                                    :active="request()->routeIs(
-                                        'admin.system-health.*',
-                                    )"
+                                    :active="request()->routeIs('admin.system-health.*')"
+                                />
+
+                                <div class="admin-nav-group-label">
+                                    Account
+                                </div>
+
+                                <x-admin.nav-link
+                                    :href="route('profile.edit')"
+                                    label="Profile"
+                                    icon="profile"
+                                    :active="request()->routeIs('profile.*')"
                                 />
                             </nav>
-
-                            <div class="h-[env(safe-area-inset-bottom)]"></div>
                         </dialog>
                     </div>
                 @endif
@@ -941,7 +965,7 @@
                             </nav>
                         </dialog>
                     </div>
-                @else
+                @elseif ($authUser?->role !== 'admin')
                     <x-admin.mobile-link
                         :href="route('profile.edit')"
                         label="Profile"

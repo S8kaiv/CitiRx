@@ -1,11 +1,11 @@
 <section>
     <header>
-        <h2 class="font-display text-lg font-black text-slate-900">
+        <h2 class="font-display text-lg font-black text-ink">
             {{ __('Profile Information') }}
         </h2>
 
-        <p class="mt-1 text-sm leading-relaxed text-muted-ink">
-            {{ __("Update your account's profile information and email address.") }}
+        <p class="mt-1 text-sm leading-relaxed text-ink-muted">
+            {{ __("Update your account's display name and email address.") }}
         </p>
     </header>
 
@@ -23,58 +23,96 @@
         @endif
         <p class="mt-3 text-sm text-ink-muted">Day streak: {{ $user->currentStreak() }}. Finish a practice session with at least 10 non-speed-flagged answers and 70% accuracy. Credit is limited to once per Asia/Manila day; a missed day resets the current streak.</p>
     @endif
+
     <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-5">
         @csrf
         @method('patch')
 
-        <div>
-            <x-input-label for="first_name" :value="__('First Name')" class="block font-display text-xs font-bold uppercase tracking-wider text-slate-700" />
-            <x-text-input id="first_name" name="first_name" :aria-invalid="$errors->has('first_name') ? 'true' : 'false'" :aria-describedby="$errors->has('first_name') ? 'first_name-error' : null" type="text" class="mt-1 block w-full rounded-xl border-2 border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition focus:border-primary focus:ring-0" :value="old('first_name', $user->first_name)"
-                required autofocus autocomplete="given-name" />
-            <x-input-error class="mt-2" id="first_name-error" :messages="$errors->get('first_name')" />
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <x-input-label for="first_name" :value="__('First Name')" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted" />
+                <x-text-input
+                    id="first_name"
+                    name="first_name"
+                    :aria-invalid="$errors->has('first_name') ? 'true' : 'false'"
+                    :aria-describedby="$errors->has('first_name') ? 'first_name-error' : null"
+                    type="text"
+                    class="ui-field-control mt-1.5"
+                    :value="old('first_name', $user->first_name)"
+                    required
+                    autocomplete="given-name"
+                />
+                <x-input-error class="mt-2" id="first_name-error" :messages="$errors->get('first_name')" />
+            </div>
+
+            <div>
+                <x-input-label for="last_name" :value="__('Last Name')" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted" />
+                <x-text-input
+                    id="last_name"
+                    name="last_name"
+                    :aria-invalid="$errors->has('last_name') ? 'true' : 'false'"
+                    :aria-describedby="$errors->has('last_name') ? 'last_name-error' : null"
+                    type="text"
+                    class="ui-field-control mt-1.5"
+                    :value="old('last_name', $user->last_name)"
+                    required
+                    autocomplete="family-name"
+                />
+                <x-input-error class="mt-2" id="last_name-error" :messages="$errors->get('last_name')" />
+            </div>
         </div>
 
         <div>
-            <x-input-label for="middle_name" :value="__('Middle Name')" class="block font-display text-xs font-bold uppercase tracking-wider text-slate-700" />
-            <x-text-input id="middle_name" name="middle_name" :aria-invalid="$errors->has('middle_name') ? 'true' : 'false'" :aria-describedby="$errors->has('middle_name') ? 'middle_name-error' : null" type="text" class="mt-1 block w-full rounded-xl border-2 border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition focus:border-primary focus:ring-0" :value="old('middle_name', $user->middle_name)"
-                autocomplete="additional-name" />
+            <x-input-label for="middle_name" :value="__('Middle Name (optional)')" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted" />
+            <x-text-input
+                id="middle_name"
+                name="middle_name"
+                :aria-invalid="$errors->has('middle_name') ? 'true' : 'false'"
+                :aria-describedby="$errors->has('middle_name') ? 'middle_name-error' : null"
+                type="text"
+                class="ui-field-control mt-1.5"
+                :value="old('middle_name', $user->middle_name)"
+                autocomplete="additional-name"
+            />
             <x-input-error class="mt-2" id="middle_name-error" :messages="$errors->get('middle_name')" />
         </div>
 
         <div>
-            <x-input-label for="last_name" :value="__('Last Name')" class="block font-display text-xs font-bold uppercase tracking-wider text-slate-700" />
-            <x-text-input id="last_name" name="last_name" :aria-invalid="$errors->has('last_name') ? 'true' : 'false'" :aria-describedby="$errors->has('last_name') ? 'last_name-error' : null" type="text" class="mt-1 block w-full rounded-xl border-2 border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition focus:border-primary focus:ring-0" :value="old('last_name', $user->last_name)"
-                required autocomplete="family-name" />
-            <x-input-error class="mt-2" id="last_name-error" :messages="$errors->get('last_name')" />
-        </div>
-
-        <div>
-            <x-input-label for="email" :value="__('Email')" class="block font-display text-xs font-bold uppercase tracking-wider text-slate-700" />
-            <x-text-input id="email" name="email" :aria-invalid="$errors->has('email') ? 'true' : 'false'" :aria-describedby="$errors->has('email') ? 'email-error' : null" type="email" class="mt-1 block w-full rounded-xl border-2 border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition focus:border-primary focus:ring-0" :value="old('email', $user->email)"
-                required autocomplete="username" />
+            <x-input-label for="email" :value="__('Email')" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted" />
+            <x-text-input
+                id="email"
+                name="email"
+                :aria-invalid="$errors->has('email') ? 'true' : 'false'"
+                :aria-describedby="$errors->has('email') ? 'email-error' : null"
+                type="email"
+                class="ui-field-control mt-1.5"
+                :value="old('email', $user->email)"
+                required
+                autocomplete="username"
+            />
             <x-input-error class="mt-2" id="email-error" :messages="$errors->get('email')" />
 
             @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
                 @if ($user->role === 'student')
-                    <p class="mt-2 text-sm text-slate-700">
+                    <p class="mt-2 text-sm text-ink-muted">
                         An administrator needs to verify this email address.
                     </p>
                 @else
-                    <div>
-                        <p class="mt-2 text-sm text-slate-700">
+                    <div class="mt-2.5 rounded-xl border border-warning-strong/35 bg-warning-tint/40 p-3 text-xs text-warning-ink">
+                        <p>
                             {{ __('Your email address is unverified.') }}
 
                             <button
                                 type="submit"
                                 form="send-verification"
-                                class="rounded-lg font-semibold text-primary underline decoration-primary/40 underline-offset-2 transition hover:text-primary-lip focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                                class="font-extrabold underline underline-offset-4 hover:opacity-80"
                             >
                                 {{ __('Click here to re-send the verification email.') }}
                             </button>
                         </p>
 
                         @if (session('status') === 'verification-link-sent')
-                            <p class="mt-2 font-display text-xs font-bold text-strong-ink">
+                            <p class="mt-1.5 font-bold text-success-ink">
                                 {{ __('A new verification link has been sent to your email address.') }}
                             </p>
                         @endif
@@ -83,16 +121,26 @@
             @endif
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-            <button type="submit" style="--lip: rgb(var(--color-primary-lip));"
-                class="btn-press inline-flex items-center justify-center rounded-xl border-2 border-primary bg-primary px-5 py-2.5 font-display text-xs font-black uppercase tracking-wider text-white shadow-sm transition hover:bg-primary/95 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button
+                type="submit"
+                style="--lip: rgb(var(--color-primary-lip));"
+                class="btn-press inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-black text-white transition-[transform,background-color] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none"
+            >
                 {{ __('Save Changes') }}
             </button>
 
             @if (session('status') === 'profile-updated')
-                <p x-data="{ show: true }" x-show="show" x-transition x-init="setTimeout(() => show = false, 2000)"
+                <p
+                    x-data="{ show: true }"
+                    x-show="show"
+                    x-transition
+                    x-init="setTimeout(() => show = false, 2400)"
                     role="status"
-                    class="rounded-xl border-2 border-primary/25 bg-primary-tint/60 px-3 py-2 font-display text-xs font-bold text-primary">{{ __('Saved.') }}</p>
+                    class="rounded-xl border border-success-strong/35 bg-success-tint px-3 py-2 text-xs font-extrabold text-success-ink"
+                >
+                    {{ __('Saved.') }}
+                </p>
             @endif
         </div>
     </form>

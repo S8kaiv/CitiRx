@@ -1,0 +1,607 @@
+/* CitiRx admin & shared authenticated workspace styles. */
+body.role-admin,
+body.role-faculty {
+    --color-canvas: 250 249 246;
+    --color-surface: 255 255 255;
+    --color-surface-2: 246 244 250;
+    --color-ink: 41 36 61;
+    --color-ink-muted: 101 95 117;
+    --color-line: 229 225 236;
+    --color-line-strong: 193 185 207;
+    --color-primary-default: 104 64 222;
+    --color-primary-strong: 104 64 222;
+    --color-primary-lip: 67 38 152;
+    --color-primary-tint: 238 233 255;
+    --color-primary-ink: 89 48 191;
+    --admin-canvas: var(--color-canvas);
+    --admin-surface: var(--color-surface);
+    --admin-border: var(--color-line);
+    --admin-ink: var(--color-ink);
+    --admin-muted: var(--color-ink-muted);
+    --radius-card: 16px;
+    --radius-control: 12px;
+    background: rgb(var(--color-canvas));
+    color: rgb(var(--color-ink));
+}
+
+html[data-comfort="dark"] body.role-admin,
+html[data-comfort="dark"] body.role-faculty {
+    --color-canvas: 23 21 34;
+    --color-surface: 33 30 48;
+    --color-surface-2: 43 38 60;
+    --color-ink: 242 237 249;
+    --color-ink-muted: 187 179 204;
+    --color-line: 68 60 84;
+    --color-line-strong: 116 105 136;
+    --color-primary-default: 183 160 255;
+    --color-primary-strong: 183 160 255;
+    --color-primary-lip: 119 90 195;
+    --color-primary-tint: 45 36 69;
+    --color-primary-ink: 198 180 255;
+    --color-success-strong: 110 221 170;
+    --color-success-tint: 25 54 43;
+    --color-success-ink: 158 232 193;
+    --color-warning-strong: 246 196 102;
+    --color-warning-tint: 57 44 25;
+    --color-warning-ink: 250 212 143;
+    --color-danger-strong: 255 148 174;
+    --color-danger-tint: 62 29 45;
+    --color-danger-ink: 255 178 197;
+}
+
+/* Admin cosmetic themes (scoped strictly to role-admin; student & faculty untouched). */
+body.role-admin.theme-forest {
+    --color-primary-default: 16 185 129;
+    --color-primary-strong: 4 120 87;
+    --color-primary-lip: 6 95 70;
+    --color-primary-tint: 209 250 229;
+    --color-primary-ink: 6 95 70;
+}
+body.role-admin.theme-sakura {
+    --color-primary-default: 244 63 94;
+    --color-primary-strong: 190 18 60;
+    --color-primary-lip: 159 18 57;
+    --color-primary-tint: 255 228 230;
+    --color-primary-ink: 159 18 57;
+}
+body.role-admin.theme-midnight {
+    --color-primary-default: 71 85 105;
+    --color-primary-strong: 51 65 85;
+    --color-primary-lip: 15 23 42;
+    --color-primary-tint: 241 245 249;
+    --color-primary-ink: 30 41 59;
+}
+body.role-admin.theme-ocean {
+    --color-primary-default: 14 165 233;
+    --color-primary-strong: 3 105 161;
+    --color-primary-lip: 7 89 133;
+    --color-primary-tint: 224 242 254;
+    --color-primary-ink: 7 89 133;
+}
+body.role-admin.theme-solar {
+    --color-primary-default: 245 158 11;
+    --color-primary-strong: 180 83 9;
+    --color-primary-lip: 146 64 14;
+    --color-primary-tint: 254 243 199;
+    --color-primary-ink: 146 64 14;
+}
+
+html[data-comfort="dark"] body.role-admin.theme-forest {
+    --color-canvas: 13 30 25;
+    --color-surface: 21 43 35;
+    --color-surface-2: 30 55 45;
+    --color-line: 58 84 72;
+    --color-line-strong: 96 125 108;
+    --color-primary-default: 110 231 183;
+    --color-primary-strong: 110 231 183;
+    --color-primary-lip: 16 185 129;
+    --color-primary-tint: 16 62 47;
+    --color-primary-ink: 167 243 208;
+}
+html[data-comfort="dark"] body.role-admin.theme-sakura {
+    --color-canvas: 41 22 34;
+    --color-surface: 55 32 46;
+    --color-surface-2: 68 41 57;
+    --color-line: 104 72 93;
+    --color-line-strong: 146 105 129;
+    --color-primary-default: 253 164 175;
+    --color-primary-strong: 253 164 175;
+    --color-primary-lip: 225 29 72;
+    --color-primary-tint: 84 22 45;
+    --color-primary-ink: 254 205 211;
+}
+html[data-comfort="dark"] body.role-admin.theme-midnight {
+    --color-canvas: 14 23 44;
+    --color-surface: 24 35 62;
+    --color-surface-2: 34 47 76;
+    --color-line: 65 82 114;
+    --color-line-strong: 102 123 163;
+    --color-primary-default: 148 163 184;
+    --color-primary-strong: 186 200 220;
+    --color-primary-lip: 71 85 105;
+    --color-primary-tint: 35 49 78;
+    --color-primary-ink: 226 232 240;
+}
+html[data-comfort="dark"] body.role-admin.theme-ocean {
+    --color-canvas: 10 28 43;
+    --color-surface: 18 40 57;
+    --color-surface-2: 26 53 73;
+    --color-line: 55 83 102;
+    --color-line-strong: 89 123 144;
+    --color-primary-default: 125 211 252;
+    --color-primary-strong: 125 211 252;
+    --color-primary-lip: 14 165 233;
+    --color-primary-tint: 15 58 84;
+    --color-primary-ink: 186 230 253;
+}
+html[data-comfort="dark"] body.role-admin.theme-solar {
+    --color-canvas: 38 27 16;
+    --color-surface: 52 38 24;
+    --color-surface-2: 66 49 31;
+    --color-line: 103 81 55;
+    --color-line-strong: 147 119 81;
+    --color-primary-default: 252 211 77;
+    --color-primary-strong: 252 211 77;
+    --color-primary-lip: 217 119 6;
+    --color-primary-tint: 77 45 14;
+    --color-primary-ink: 253 230 138;
+}
+
+:is(.role-admin, .role-student) ::selection { background: rgb(var(--color-primary-tint)); color: rgb(var(--color-primary-ink)); }
+:is(.role-admin, .role-student) :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid rgb(var(--color-primary-ink));
+    outline-offset: 3px;
+}
+:is(.role-admin, .role-student) a { text-underline-offset: 4px; }
+
+/* Shared sidebar navigation across Admin, Faculty, and Student shells. */
+:is(.role-admin, .role-faculty, .role-student) .admin-sidebar {
+    background: rgb(var(--color-surface));
+    border-right: 1px solid rgb(var(--color-line));
+    box-shadow: none;
+}
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-group-label {
+    padding-inline: 14px;
+    color: rgb(var(--color-ink-muted));
+    font-size: 11px;
+    letter-spacing: .06em;
+}
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-link {
+    min-height: 56px;
+    gap: 12px;
+    padding: 8px 12px;
+    border: 2px solid transparent;
+    border-bottom-width: 4px;
+    border-radius: 16px;
+    color: rgb(var(--color-ink-muted));
+    background: transparent;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: none;
+    transform: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-link:is(:hover, :focus-visible) {
+    border-color: rgb(var(--color-line));
+    border-bottom-color: rgb(var(--color-line-strong));
+    background: rgb(var(--color-surface-2));
+    color: rgb(var(--color-ink));
+    box-shadow: none;
+    transform: none;
+}
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-link:active { transform: translateY(2px); }
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-link-active,
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-link-active:is(:hover, :focus-visible) {
+    border-color: rgb(var(--color-primary-default) / .30);
+    border-bottom-color: rgb(var(--color-primary-default) / .38);
+    background: rgb(var(--color-primary-default) / .06);
+    color: rgb(var(--color-primary-ink));
+    box-shadow: none;
+}
+html[data-comfort="dark"] :is(.role-admin, .role-faculty, .role-student) .admin-nav-link-active,
+html[data-comfort="dark"] :is(.role-admin, .role-faculty, .role-student) .admin-nav-link-active:is(:hover, :focus-visible) {
+    background: rgb(var(--color-primary-default) / .10);
+}
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-icon-wrap {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 10px;
+    flex-shrink: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    transform: none;
+    transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-link:is(:hover, :focus-visible) .admin-nav-icon-wrap {
+    background: rgb(var(--color-surface));
+    color: inherit;
+    transform: rotate(-3deg);
+}
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-link-active .admin-nav-icon-wrap,
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-link-active:is(:hover, :focus-visible) .admin-nav-icon-wrap {
+    background: transparent;
+    color: rgb(var(--color-primary-ink));
+    transform: none;
+}
+:is(.role-admin, .role-faculty, .role-student) .admin-nav-icon { color: inherit; transform: none; }
+
+/* Topbar, page headers, surfaces, and typography. */
+:is(.role-admin, .role-student) .admin-topbar {
+    background: rgb(var(--color-canvas));
+    border-color: rgb(var(--color-line));
+    box-shadow: 0 5px 16px rgb(41 36 61 / .06);
+}
+html[data-comfort="dark"] :is(.role-admin, .role-student) .admin-topbar { box-shadow: 0 5px 18px rgb(0 0 0 / .22); }
+:is(.role-admin, .role-student) .ui-page-header { gap: 24px; align-items: center; }
+:is(.role-admin, .role-student) .ui-page-title {
+    color: rgb(var(--color-ink));
+    font-size: clamp(1.5rem, 2.2vw, 2rem);
+    font-weight: 850;
+    letter-spacing: -.025em;
+    line-height: 1.2;
+}
+:is(.role-admin, .role-student) .ui-page-description { max-width: 68ch; color: rgb(var(--color-ink-muted)); line-height: 1.6; }
+:is(.role-admin, .role-student) .ui-page-header-actions { gap: 10px; }
+:is(.role-admin, .role-student) .admin-panel,
+:is(.role-admin, .role-student) main :is(.rounded-3xl, .rounded-2xl, .rounded-xl):is(.bg-white, .bg-surface) {
+    border-color: rgb(var(--color-line));
+    border-width: 1px;
+    border-radius: 16px;
+    background: rgb(var(--color-surface));
+    box-shadow: none;
+}
+:is(.role-admin, .role-student) main :is(h2, h3) { color: rgb(var(--color-ink)); letter-spacing: -.015em; text-wrap: balance; }
+:is(.role-admin, .role-student) main h2 { font-weight: 800; }
+:is(.role-admin, .role-student) main :is(.bg-white, .bg-slate-50, .bg-slate-100) { background-color: rgb(var(--color-surface)); }
+:is(.role-admin, .role-student) main :is(.text-slate-900, .text-slate-800, .text-slate-700) { color: rgb(var(--color-ink)); }
+:is(.role-admin, .role-student) main :is(.text-slate-600, .text-slate-500) { color: rgb(var(--color-ink-muted)); }
+:is(.role-admin, .role-student) main :is(.border-slate-200, .border-slate-300, .divide-slate-200) { border-color: rgb(var(--color-line)); }
+:is(.role-admin, .role-student) main .text-muted-ink { color: rgb(var(--color-ink-muted)); }
+.role-admin .rx-admin-metric { padding: 20px 22px; }
+.role-admin .rx-admin-metric dt { font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.role-admin .rx-admin-metric dd { font-size: 1.8rem; line-height: 1.25; letter-spacing: -.03em; }
+.role-admin .rx-admin-attention-link:hover,
+.role-admin .rx-admin-attention-link:focus-visible {
+    background-color: rgb(var(--color-surface-2));
+    color: rgb(var(--color-ink));
+}
+
+/* Forms, buttons, and status utilities. */
+:is(.role-admin, .role-student) main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 46px;
+    border: 2px solid rgb(var(--color-line-strong));
+    border-radius: 12px;
+    background-color: rgb(var(--color-surface));
+    color: rgb(var(--color-ink));
+    caret-color: rgb(var(--color-primary-ink));
+    font-size: 16px;
+}
+:is(.role-admin, .role-student) main input[type="file"] { max-width: 100%; padding: 10px; }
+:is(.role-admin, .role-student) main input::file-selector-button {
+    margin-right: 12px;
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: rgb(var(--color-primary-tint));
+    color: rgb(var(--color-primary-ink));
+    font-weight: 700;
+}
+:is(.role-admin, .role-student) main :is(input, textarea)::placeholder { color: rgb(var(--color-ink-muted)); opacity: 1; }
+:is(.role-admin, .role-student) main :is(input, select, textarea):focus { border-color: rgb(var(--color-primary-ink)); }
+:is(.role-admin, .role-student) main :is(input, textarea, select)[aria-invalid="true"] { border-color: rgb(var(--color-danger-strong)); }
+:is(.role-admin, .role-student) main label { line-height: 1.5; }
+:is(.role-admin, .role-student) main :is(button, .btn-press, a.rounded-xl, a.rounded-2xl) {
+    min-height: 44px;
+    border-radius: 12px;
+    font-weight: 750;
+}
+:is(.role-admin, .role-student) :is(main, .ui-page-header-actions) .btn-press {
+    --button-lip: var(--lip, rgb(var(--color-primary-lip)));
+    border-radius: 12px;
+    box-shadow: 0 3px 0 var(--button-lip);
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+:is(.role-admin, .role-student) :is(main, .ui-page-header-actions) .btn-press.bg-primary { background-color: rgb(var(--color-primary-strong)); color: white; }
+html[data-comfort="dark"] :is(.role-admin, .role-student) :is(main, .ui-page-header-actions) .btn-press.bg-primary,
+html[data-comfort="dark"] :is(.role-admin, .role-student) :is(main, .ui-page-header-actions) :is(a, button):is(.bg-primary, .bg-primary-strong, .ui-button-primary) {
+    color: rgb(var(--color-canvas));
+}
+:is(.role-admin, .role-student) :is(main, .ui-page-header-actions) .btn-press:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--button-lip);
+}
+:is(.role-admin, .role-student) button:disabled { cursor: not-allowed; opacity: .6; }
+/* Keep destructive actions distinct and readable in either comfort mode. */
+:is(.role-admin, .role-student) :is(main, .ui-page-header-actions) :is(a, button):is(.bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-danger-strong) {
+    --button-lip: #881337;
+    background-color: #be123c !important;
+    color: #fff;
+}
+
+/* Tables and responsive containment. */
+.role-admin .app-content-shell,
+.role-admin main,
+.role-admin .ui-page-header-text,
+.role-admin main :is(.flex, .grid) > * {
+    min-width: 0;
+}
+:is(.role-admin, .role-student) main .grid > * { min-width: 0; }
+:is(.role-admin, .role-student) main .overflow-x-auto { max-width: 100%; }
+:is(.role-admin, .role-student) main :is(dd, pre, code) { overflow-wrap: anywhere; }
+.role-admin .rx-admin-table-scroll {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--color-line-strong)) transparent;
+    border-radius: 12px;
+}
+:is(.role-admin, .role-student) main table { width: 100%; border-collapse: collapse; font-size: 13px; }
+:is(.role-admin, .role-student) main thead { background: rgb(var(--color-surface-2)); color: rgb(var(--color-ink-muted)); }
+:is(.role-admin, .role-student) main th { padding: 14px 16px; font-size: 11px; font-weight: 800; line-height: 1.5; letter-spacing: .035em; }
+:is(.role-admin, .role-student) main td { padding: 16px; color: rgb(var(--color-ink)); vertical-align: top; line-height: 1.6; }
+:is(.role-admin, .role-student) main tbody tr { border-color: rgb(var(--color-line)); }
+:is(.role-admin, .role-student) main tbody tr:hover { background: rgb(var(--color-surface-2)); }
+:is(.role-admin, .role-student) main td :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Mobile shell base. */
+:is(.role-admin, .role-student) .app-mobile-nav { background: rgb(var(--color-surface)); border-color: rgb(var(--color-line)); backdrop-filter: none; }
+:is(.role-admin, .role-student) .admin-mobile-link { min-height: 56px; min-width: 44px; border-radius: 12px; }
+:is(.role-admin, .role-student) .admin-mobile-link[aria-current="page"] { color: rgb(var(--color-primary-ink)); background: rgb(var(--color-primary-tint)); }
+:is(.role-admin, .role-student) .admin-mobile-dialog { background: rgb(var(--color-surface)); color: rgb(var(--color-ink)); border: 1px solid rgb(var(--color-line)); border-radius: 20px; }
+:is(.role-admin, .role-student) .admin-mobile-dialog::backdrop { background: rgb(15 10 26 / .55); }
+.role-admin .rx-admin-header-toggle { display: none; }
+
+/* Legacy dark status color remapping. */
+html[data-comfort="dark"] :is(.role-admin, .role-student) main :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-rose-600, .text-rose-700, .text-rose-800) { color: rgb(var(--color-danger-ink)); }
+html[data-comfort="dark"] :is(.role-admin, .role-student) main :is(.text-green-600, .text-green-700, .text-green-800, .text-green-900, .text-emerald-600, .text-emerald-700, .text-emerald-800) { color: rgb(var(--color-success-ink)); }
+html[data-comfort="dark"] :is(.role-admin, .role-student) main :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-yellow-800) { color: rgb(var(--color-warning-ink)); }
+html[data-comfort="dark"] :is(.role-admin, .role-student) main :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100) { background-color: rgb(var(--color-danger-tint)); }
+html[data-comfort="dark"] :is(.role-admin, .role-student) main :is(.bg-green-50, .bg-green-100, .bg-emerald-50, .bg-emerald-100) { background-color: rgb(var(--color-success-tint)); }
+html[data-comfort="dark"] :is(.role-admin, .role-student) main :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100) { background-color: rgb(var(--color-warning-tint)); }
+
+@media screen and (max-width: 767px) {
+    :is(.role-admin, .role-student) .admin-topbar { position: relative; top: auto; box-shadow: none; }
+    :is(.role-admin, .role-student) .ui-page-header { flex-direction: column; align-items: stretch; gap: 16px; }
+    :is(.role-admin, .role-student) .ui-page-header-text { flex: auto; width: 100%; }
+    :is(.role-admin, .role-student) .ui-page-header-actions { width: 100%; margin-left: 0; flex-wrap: wrap; }
+    :is(.role-admin, .role-student) .ui-page-header-actions > :is(a, button) { flex: 1 1 auto; text-align: center; justify-content: center; }
+    :is(.role-admin, .role-student) .ui-page-header-actions > form,
+    :is(.role-admin, .role-student) .ui-page-header-actions > form > button { width: 100%; }
+    :is(.role-admin, .role-student) main { min-width: 0; padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    /* Keep explicit analytical table widths; constrain scrolling to the wrapper. */
+    .role-admin .rx-admin-table-scroll > table:not([class*="min-w-["]) { min-width: 640px; }
+    :is(.role-admin, .role-student) main :is(h1, h2, h3, p, dd) { overflow-wrap: anywhere; }
+    :is(.role-admin, .role-student) .admin-panel { padding: 20px; }
+    .role-admin .rx-admin-actions { flex-wrap: wrap; }
+    .role-admin main :is(a, button).rx-admin-action { min-height: 44px; }
+    :is(.role-admin, .role-student) .admin-mobile-dialog {
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 16px);
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+    }
+}
+
+@media screen and (max-width: 639px) {
+    :is(.role-admin, .role-student) .ui-page-header-actions > :is(a, button) { flex: 1 1 10rem; }
+    .role-admin .rx-admin-actions > :is(a, button, form) {
+        flex: 1 1 100%;
+        justify-content: center;
+        text-align: center;
+    }
+    .role-admin .rx-admin-actions > form > button { width: 100%; }
+    .role-admin main .rx-admin-stat-value { font-size: 1rem; overflow-wrap: anywhere; }
+}
+
+/* Compact mobile/tablet admin header disclosure and bottom navigation. */
+@media screen and (max-width: 1023px) {
+    :is(.role-admin, .role-student) .admin-topbar > div { padding-block: 6px; }
+    .role-admin .admin-topbar .rx-admin-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        min-height: 44px;
+        gap: 0 10px;
+    }
+    .role-admin .rx-admin-header .ui-page-header-text { display: contents; }
+    .role-admin .rx-admin-header .ui-page-title {
+        grid-area: 1 / 1;
+        font-size: 17px;
+        font-weight: 800;
+        line-height: 1.35;
+        letter-spacing: -.015em;
+        margin: 0;
+    }
+    .role-admin .rx-admin-header-toggle {
+        grid-area: 1 / 2;
+        position: relative;
+        isolation: isolate;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 48px;
+        height: 44px;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: rgb(var(--color-ink));
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.25;
+        cursor: pointer;
+    }
+    .role-admin .rx-admin-header-toggle::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 8px 0;
+        border: 1px solid rgb(var(--color-line-strong));
+        border-radius: 999px;
+        background: rgb(var(--color-surface));
+    }
+    .role-admin .rx-admin-header-toggle:is(:hover, [aria-expanded="true"]) {
+        border: 0;
+        background: transparent;
+        color: rgb(var(--color-primary-ink));
+    }
+    .role-admin .rx-admin-header-toggle[aria-expanded="true"]::before {
+        border-color: rgb(var(--color-primary-ink));
+        background: rgb(var(--color-primary-tint));
+    }
+    .role-admin .rx-admin-header-toggle > svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .role-admin .rx-admin-header-toggle .rx-header-dots,
+    .role-admin .rx-admin-header-toggle .rx-header-close { transform-origin: 12px 12px; }
+    .role-admin .rx-admin-header-toggle .rx-header-close { opacity: 0; transform: rotate(-90deg); }
+    .role-admin .rx-admin-header-toggle[aria-expanded="true"] .rx-header-dots { opacity: 0; transform: rotate(90deg); }
+    .role-admin .rx-admin-header-toggle[aria-expanded="true"] .rx-header-close { opacity: 1; transform: rotate(0deg); }
+    .role-admin .rx-admin-header .ui-page-description {
+        grid-column: 1 / -1;
+        margin: 8px 0;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+    .role-admin .rx-admin-header .ui-page-header-actions {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        width: 100%;
+        margin: 8px 0 0;
+        padding-top: 4px;
+        border-top: 1px solid rgb(var(--color-line));
+    }
+    .role-admin .rx-admin-header[data-expanded="false"] :is(.ui-page-description, .ui-page-header-actions) {
+        display: none;
+    }
+    .role-admin .rx-admin-header .ui-page-header-actions > :is(a, button, form) {
+        flex: none;
+        width: 100%;
+        min-width: 0;
+    }
+    .role-admin .rx-admin-header .ui-page-header-actions :is(a, button) {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent !important;
+        color: rgb(var(--color-primary-ink)) !important;
+        box-shadow: none !important;
+        transform: none;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: left;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.5;
+    }
+    .role-admin .rx-admin-header .ui-page-header-actions :is(a, button):hover {
+        background: rgb(var(--color-surface-2)) !important;
+    }
+    body.role-admin[data-surface="admin"] .app-mobile-nav {
+        gap: 2px;
+        padding-top: 4px;
+        padding-right: max(12px, env(safe-area-inset-right, 0px));
+        padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+        padding-left: max(12px, env(safe-area-inset-left, 0px));
+        box-shadow: none;
+    }
+    body.role-admin[data-surface="admin"] .app-mobile-nav > :is(.admin-mobile-link, .app-mobile-more) {
+        min-width: 0;
+        flex: 1 1 0%;
+    }
+    body.role-admin[data-surface="admin"] .app-mobile-nav .admin-mobile-link {
+        min-width: 0;
+        min-height: 48px;
+        gap: 3px;
+        padding: 4px 2px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.2;
+        transform: none;
+    }
+    body.role-admin[data-surface="admin"] .app-mobile-nav .admin-mobile-link > svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+    }
+    body.role-admin[data-surface="admin"] .app-mobile-nav .admin-mobile-link[aria-current="page"] {
+        border-color: rgb(var(--color-line-strong));
+        background: rgb(var(--color-primary-tint));
+        color: rgb(var(--color-primary-ink));
+        font-weight: 700;
+    }
+}
+
+@media screen and (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+    .role-admin .rx-admin-header-toggle::before {
+        transition: background-color 160ms ease, border-color 160ms ease;
+    }
+    .role-admin .rx-admin-header-toggle .rx-header-dots,
+    .role-admin .rx-admin-header-toggle .rx-header-close {
+        transition: opacity 160ms ease, transform 200ms cubic-bezier(.16, 1, .3, 1);
+    }
+    .role-admin .rx-admin-header[data-expanded="true"] :is(.ui-page-description, .ui-page-header-actions) {
+        animation: rx-header-reveal 180ms cubic-bezier(.16, 1, .3, 1) both;
+    }
+    @keyframes rx-header-reveal {
+        from { opacity: 0; clip-path: inset(0 0 100% 0); }
+        to { opacity: 1; clip-path: inset(0); }
+    }
+}
+
+/* Delay the admin desktop shell until the content has room beside its sidebar. */
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+    :is(.role-admin, .role-student) .admin-sidebar { display: none; }
+    :is(.role-admin, .role-student) .app-content-shell {
+        padding-left: 0;
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    :is(.role-admin, .role-student) .app-mobile-nav { display: flex; }
+    :is(.role-admin, .role-student) .app-mobile-more > .admin-mobile-link { width: 100%; }
+    :is(.role-admin, .role-student) .admin-topbar { position: relative; top: auto; box-shadow: none; }
+    :is(.role-admin, .role-student) .admin-mobile-dialog {
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 16px);
+        overscroll-behavior-y: contain;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .role-admin *, .role-admin *::before, .role-admin *::after { animation: none !important; transition: none !important; }
+    :is(.role-admin, .role-faculty, .role-student) .admin-nav-link,
+    :is(.role-admin, .role-faculty, .role-student) .admin-nav-icon-wrap { transition: none; }
+    :is(.role-admin, .role-faculty, .role-student) .admin-nav-link:is(:hover, :active) .admin-nav-icon-wrap { transform: none; }
+    :is(.role-admin, .role-faculty, .role-student) .admin-nav-link:active { transform: none; }
+}
+
+@media print {
+    :is(.role-admin, .role-student) .admin-sidebar, :is(.role-admin, .role-student) .app-mobile-nav { display: none !important; }
+    :is(.role-admin, .role-student) .app-content-shell { padding-left: 0 !important; }
+    :is(.role-admin, .role-student) .admin-topbar { position: static; box-shadow: none; }
+    :is(.role-admin, .role-student) main { padding-bottom: 0; }
+    .role-admin .rx-admin-table-scroll { overflow: visible; }
+    :is(.role-admin, .role-student) main table { min-width: 0; }
+    html[data-comfort="dark"] body.role-admin {
+        --color-canvas: 255 255 255;
+        --color-surface: 255 255 255;
+        --color-surface-2: 246 244 250;
+        --color-ink: 41 36 61;
+        --color-ink-muted: 71 65 86;
+        --color-line: 190 185 200;
+    }
+}

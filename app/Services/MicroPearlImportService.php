@@ -762,169 +762,69 @@ class MicroPearlImportService
     private function readCsv(
         string $absolutePath,
     ): array {
-        $contents = file_get_contents(
-            $absolutePath,
+        $extension = strtolower((string) pathinfo($absolutePath, PATHINFO_EXTENSION));
+        $parsed = app(TabularImportReader::class)->read(
+            absolutePath: $absolutePath,
+            extension: $extension === 'xlsx' ? 'xlsx' : 'csv',
+            expectedHeaders: self::HEADERS,
+            preferredSheets: ['Lessons'],
+            maxRows: self::MAX_ROWS,
+            field: 'csv',
         );
 
-        if ($contents === false) {
-            throw new RuntimeException(
-                'The CSV could not be read.',
-            );
-        }
-
-        if (
-            ! mb_check_encoding(
-                $contents,
-                'UTF-8',
-            )
-        ) {
+        if ($parsed['headers'] !== self::HEADERS) {
             throw ValidationException::withMessages([
                 'csv' => [
-                    'The CSV must use UTF-8 encoding.',
+                    'The header row does not match the required Micro Pearl template. Download the current workbook or CSV template and re-upload your lessons.',
                 ],
             ]);
         }
 
-        $handle = fopen(
-            $absolutePath,
-            'rb',
-        );
+        $records = [];
 
-        if ($handle === false) {
-            throw new RuntimeException(
-                'The CSV could not be opened.',
-            );
-        }
+        foreach ($parsed['rows'] as $row) {
+            $rowNumber = $row['row_number'];
+            $cells = $row['cells'];
 
-        try {
-            $header = fgetcsv(
-                $handle,
-                0,
-                ',',
-                '"',
-                '',
-            );
-
-            if (! is_array($header)) {
-                throw ValidationException::withMessages([
-                    'csv' => [
-                        'The CSV is empty.',
-                    ],
-                ]);
-            }
-
-            $header = array_map(
-                fn (mixed $value): string => trim(
-                    (string) $value,
-                ),
-                $header,
-            );
-
-            $header[0] = preg_replace(
-                '/^\xEF\xBB\xBF/',
-                '',
-                $header[0],
-            ) ?? $header[0];
-
-            if ($header !== self::HEADERS) {
-                throw ValidationException::withMessages([
-                    'csv' => [
-                        'The CSV header does not match the required Micro Pearl template. Download the current template and re-upload your lessons.',
-                    ],
-                ]);
-            }
-
-            $records = [];
-            $csvRow = 1;
-
-            while (
-                (
-                    $cells = fgetcsv(
-                        $handle,
-                        0,
-                        ',',
-                        '"',
-                        '',
-                    )
-                ) !== false
-            ) {
-                $csvRow++;
-
-                if (
-                    collect($cells)->every(
-                        fn (mixed $value): bool => blank(
-                            $value,
-                        ),
-                    )
-                ) {
-                    continue;
-                }
-
-                if (
-                    count($cells)
-                    !== count(self::HEADERS)
-                ) {
-                    if (count($records) >= self::MAX_ROWS) {
-                        throw ValidationException::withMessages(['csv' => 'Upload no more than 200 lessons.']);
-                    }
-                    $records[] = ['row_number' => $csvRow, 'values' => array_fill_keys(self::HEADERS, ''),
-                        'errors' => ['Column count does not match the template.']];
-
-                    continue;
-                }
-
-                $values = array_combine(
-                    self::HEADERS,
-                    array_map(
-                        fn (mixed $value): string => trim(
-                            (string) $value,
-                        ),
-                        $cells,
-                    ),
-                );
-
-                if ($values === false) {
-                    throw new RuntimeException(
-                        'The CSV row could not be mapped.',
-                    );
-                }
-
-                foreach ($values as $value) {
-                    if (str_contains($value, "\0")) {
-                        throw ValidationException::withMessages([
-                            'csv' => [
-                                "CSV row {$csvRow} contains an invalid null character.",
-                            ],
-                        ]);
-                    }
-                }
-
+            if (count($cells) !== count(self::HEADERS)) {
                 $records[] = [
-                    'row_number' => $csvRow,
-                    'values' => $values,
+                    'row_number' => $rowNumber,
+                    'values' => array_fill_keys(self::HEADERS, ''),
+                    'errors' => ['Column count does not match the template.'],
                 ];
 
-                if (
-                    count($records)
-                    > self::MAX_ROWS
-                ) {
+                continue;
+            }
+
+            $values = array_combine(
+                self::HEADERS,
+                array_map(fn (string $value): string => trim($value), $cells),
+            );
+
+            if ($values === false) {
+                throw new RuntimeException('The uploaded row could not be mapped.');
+            }
+
+            foreach ($values as $value) {
+                if (str_contains($value, "\0")) {
                     throw ValidationException::withMessages([
                         'csv' => [
-                            'A single import may contain no more than '
-                                .self::MAX_ROWS
-                                .' lessons.',
+                            "Row {$rowNumber} contains an invalid null character.",
                         ],
                     ]);
                 }
             }
-        } finally {
-            fclose($handle);
+
+            $records[] = [
+                'row_number' => $rowNumber,
+                'values' => $values,
+            ];
         }
 
         if ($records === []) {
             throw ValidationException::withMessages([
                 'csv' => [
-                    'The CSV contains no lesson rows.',
+                    'The uploaded file contains no lesson rows.',
                 ],
             ]);
         }
@@ -1006,15 +906,19 @@ class MicroPearlImportService
         $directory = 'micro-pearl-imports/'
             .$uploader->user_id;
 
+        $extension = strtolower($file->getClientOriginalExtension()) === 'xlsx'
+            ? 'xlsx'
+            : 'csv';
+
         $path = $file->storeAs(
             $directory,
-            Str::uuid().'.csv',
+            Str::uuid().'.'.$extension,
             'local',
         );
 
         if (! is_string($path)) {
             throw new RuntimeException(
-                'The CSV could not be stored securely.',
+                'The uploaded file could not be stored securely.',
             );
         }
 

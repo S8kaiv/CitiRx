@@ -85,6 +85,10 @@ class AdminDashboardService
             ->selectRaw(
                 'SUM(CASE WHEN email_verified_at IS NULL THEN 1 ELSE 0 END) AS unverified',
             )
+            ->selectRaw(
+                'SUM(CASE WHEN role = ? AND email_verified_at IS NULL THEN 1 ELSE 0 END) AS students_unverified',
+                ['student'],
+            )
             ->first();
 
         return [
@@ -101,6 +105,10 @@ class AdminDashboardService
             ),
 
             'unverified' => (int) ($row?->unverified ?? 0),
+
+            'students_unverified' => (int) (
+                $row?->students_unverified ?? 0
+            ),
         ];
     }
 

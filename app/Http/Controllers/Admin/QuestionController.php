@@ -439,11 +439,11 @@ class QuestionController extends Controller
                     false,
                 ),
 
+            // Matches AdminDashboardService and ResearchFormAuditService placeholder detection.
             'placeholder' => $query
-                ->where(
-                    'question_text',
-                    'like',
-                    '[DEVELOPMENT MOCK - NOT VALIDATED]%',
+                ->whereRaw(
+                    'UPPER(question_text) LIKE ?',
+                    ['%DEVELOPMENT MOCK%'],
                 ),
 
             'awaiting_validation' => $query

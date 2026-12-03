@@ -564,12 +564,12 @@ it('restricts the audit page to administrators and paginates results', function 
         ->assertOk()
         ->assertViewHas(
             'logs',
-            fn ($logs): bool => $logs->count() === 40
+            fn ($logs): bool => $logs->count() === 20
                 && $logs->total() === 45
-                && $logs->lastPage() === 2,
+                && $logs->lastPage() === 3,
         );
 
-    $this->get(route('admin.audit-logs.index', ['page' => 2]))
+    $this->get(route('admin.audit-logs.index', ['page' => 3]))
         ->assertOk()
         ->assertViewHas(
             'logs',

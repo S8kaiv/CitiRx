@@ -1,0 +1,376 @@
+[x-cloak] {
+    display: none !important;
+}
+
+/* Gate only active assessment pages; leaving fullscreen never pauses their timers. */
+[data-assessment-content][inert] {
+    visibility: hidden;
+}
+
+.assessment-focus-locked {
+    overflow: hidden;
+}
+
+html:fullscreen {
+    background: rgb(var(--color-canvas));
+}
+
+.assessment-focus-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    width: min(32rem, calc(100% - 2rem));
+    max-width: none;
+    height: fit-content;
+    max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    margin: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.assessment-focus-gate::backdrop {
+    background: rgb(var(--color-canvas) / 0.98);
+}
+
+.assessment-focus-gate:not([open]) {
+    display: none;
+}
+
+.assessment-focus-gate .ui-button {
+    min-height: 44px;
+    touch-action: manipulation;
+}
+
+.assessment-clipboard-notice {
+    position: fixed;
+    top: max(1rem, env(safe-area-inset-top, 0px));
+    right: max(1rem, env(safe-area-inset-right, 0px));
+    z-index: 100;
+    max-width: min(28rem, calc(100% - 2rem));
+    pointer-events: none;
+}
+
+.assessment-script-notice {
+    position: fixed;
+    inset: 0;
+    z-index: 101;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+    .btn-press {
+        --button-lip:
+            var(
+                --lip,
+                rgb(var(--color-primary-lip))
+            );
+
+        box-shadow:
+            0 var(--lip-size) 0
+            var(--button-lip);
+
+        transform: translateY(0);
+
+        transition:
+            transform 120ms var(--ease-out),
+            box-shadow 120ms var(--ease-out),
+            background-color 150ms var(--ease-out),
+            border-color 150ms var(--ease-out),
+            color 150ms var(--ease-out);
+    }
+
+    .btn-press:active:not(:disabled) {
+        box-shadow: 0 0 0 var(--button-lip);
+        transform: translateY(var(--lip-size));
+    }
+
+    .btn-press:disabled {
+        box-shadow: none;
+        transform: none;
+    }
+}
+
+@layer base {
+    :root {
+        color-scheme: light;
+
+        --color-canvas: 248 250 252;
+        --color-surface: 255 255 255;
+        --color-surface-2: 241 245 249;
+
+        --color-ink: 30 41 59;
+        --color-ink-muted: 71 85 105;
+
+        --color-line: 226 232 240;
+        --color-line-strong: 203 213 225;
+
+        --color-success-strong: 4 120 87;
+        --color-success-tint: 236 253 245;
+        --color-success-ink: 4 120 87;
+
+        --color-danger-strong: 190 18 60;
+        --color-danger-tint: 255 241 242;
+        --color-danger-ink: 190 18 60;
+
+        --color-warning-strong: 180 83 9;
+        --color-warning-tint: 255 251 235;
+        --color-warning-ink: 146 64 14;
+
+        --color-info-strong: 3 105 161;
+        --color-info-tint: 240 249 255;
+        --color-info-ink: 3 105 161;
+
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+        --radius-card: 1rem;
+        --radius-control: 0.75rem;
+        --space-card: 1.25rem;
+        --control-h: 2.75rem;
+        --lip-size: 2px;
+    }
+
+    :root,
+    .theme-standard {
+        --color-primary-default: 109 74 255;
+        --color-primary-strong: 109 74 255;
+        --color-primary-lip: 74 47 196;
+        --color-primary-tint: 241 237 255;
+        --color-primary-ink: 74 47 196;
+    }
+
+    .theme-forest {
+        --color-primary-default: 16 185 129;
+        --color-primary-strong: 4 120 87;
+        --color-primary-lip: 6 95 70;
+        --color-primary-tint: 209 250 229;
+        --color-primary-ink: 6 95 70;
+    }
+
+    .theme-sakura {
+        --color-primary-default: 244 63 94;
+        --color-primary-strong: 190 18 60;
+        --color-primary-lip: 159 18 57;
+        --color-primary-tint: 255 228 230;
+        --color-primary-ink: 159 18 57;
+    }
+
+    .theme-midnight {
+        --color-primary-default: 71 85 105;
+        --color-primary-strong: 51 65 85;
+        --color-primary-lip: 15 23 42;
+        --color-primary-tint: 241 245 249;
+        --color-primary-ink: 30 41 59;
+    }
+
+    .theme-ocean {
+        --color-primary-default: 14 165 233;
+        --color-primary-strong: 3 105 161;
+        --color-primary-lip: 7 89 133;
+        --color-primary-tint: 224 242 254;
+        --color-primary-ink: 7 89 133;
+    }
+
+    .theme-solar {
+        --color-primary-default: 245 158 11;
+        --color-primary-strong: 180 83 9;
+        --color-primary-lip: 146 64 14;
+        --color-primary-tint: 254 243 199;
+        --color-primary-ink: 146 64 14;
+    }
+
+    [data-surface="student"] {
+        --radius-card: 1.5rem;
+        --radius-control: 0.75rem;
+        --space-card: 1.5rem;
+        --control-h: 3rem;
+        --lip-size: 4px;
+    }
+
+    [data-surface="faculty"] {
+        --radius-card: 1rem;
+        --radius-control: 0.75rem;
+        --space-card: 1.25rem;
+        --control-h: 2.75rem;
+        --lip-size: 2px;
+    }
+
+    [data-surface="admin"] {
+        --radius-card: 1rem;
+        --radius-control: 0.75rem;
+        --space-card: 1.25rem;
+        --control-h: 2.75rem;
+        --lip-size: 2px;
+    }
+
+    html[data-comfort="dark"] {
+        color-scheme: dark;
+
+        --color-canvas: 15 23 42;
+        --color-surface: 30 41 59;
+        --color-surface-2: 51 65 85;
+
+        --color-ink: 226 232 240;
+        --color-ink-muted: 148 163 184;
+
+        --color-line: 71 85 105;
+        --color-line-strong: 100 116 139;
+
+        --color-success-strong: 52 211 153;
+        --color-success-tint: 6 78 59;
+        --color-success-ink: 167 243 208;
+
+        --color-danger-strong: 251 113 133;
+        --color-danger-tint: 76 5 25;
+        --color-danger-ink: 254 205 211;
+
+        --color-warning-strong: 251 191 36;
+        --color-warning-tint: 69 26 3;
+        --color-warning-ink: 253 230 138;
+
+        --color-info-strong: 56 189 248;
+        --color-info-tint: 8 47 73;
+        --color-info-ink: 186 230 253;
+    }
+
+    /*
+    * Dark-comfort variants for cosmetic themes.
+    * Bright colors remain accents; text-bearing buttons continue
+    * using the accessible strong shade.
+    */
+
+    html[data-comfort="dark"] body.theme-standard,
+    .ui-dark-preview .theme-standard {
+        --color-primary-default: 167 139 250;
+        --color-primary-strong: 124 58 237;
+        --color-primary-lip: 91 33 182;
+        --color-primary-tint: 46 16 101;
+        --color-primary-ink: 221 214 254;
+    }
+
+    html[data-comfort="dark"] body.theme-forest,
+    .ui-dark-preview .theme-forest {
+        --color-primary-default: 52 211 153;
+        --color-primary-strong: 4 120 87;
+        --color-primary-lip: 6 95 70;
+        --color-primary-tint: 6 78 59;
+        --color-primary-ink: 167 243 208;
+    }
+
+    html[data-comfort="dark"] body.theme-sakura,
+    .ui-dark-preview .theme-sakura {
+        --color-primary-default: 251 113 133;
+        --color-primary-strong: 190 18 60;
+        --color-primary-lip: 159 18 57;
+        --color-primary-tint: 76 5 25;
+        --color-primary-ink: 254 205 211;
+    }
+
+    html[data-comfort="dark"] body.theme-midnight,
+    .ui-dark-preview .theme-midnight {
+        --color-primary-default: 148 163 184;
+        --color-primary-strong: 71 85 105;
+        --color-primary-lip: 30 41 59;
+        --color-primary-tint: 30 41 59;
+        --color-primary-ink: 226 232 240;
+    }
+
+    html[data-comfort="dark"] body.theme-ocean,
+    .ui-dark-preview .theme-ocean {
+        --color-primary-default: 56 189 248;
+        --color-primary-strong: 3 105 161;
+        --color-primary-lip: 7 89 133;
+        --color-primary-tint: 8 47 73;
+        --color-primary-ink: 186 230 253;
+    }
+
+    html[data-comfort="dark"] body.theme-solar,
+    .ui-dark-preview .theme-solar {
+        --color-primary-default: 251 191 36;
+        --color-primary-strong: 180 83 9;
+        --color-primary-lip: 146 64 14;
+        --color-primary-tint: 69 26 3;
+        --color-primary-ink: 253 230 138;
+    }
+
+    html {
+        min-height: 100%;
+    }
+
+    body {
+        min-height: 100dvh;
+        background: rgb(var(--color-canvas));
+        color: rgb(var(--color-ink));
+    }
+
+    ::selection {
+        background:
+            rgb(var(--color-primary-default) / 0.22);
+        color:
+            rgb(var(--color-ink));
+    }
+
+    :focus-visible {
+        outline:
+            3px solid
+            rgb(var(--color-primary-default) / 0.75);
+        outline-offset: 3px;
+    }
+
+    input,
+    textarea,
+    select {
+        caret-color:
+            rgb(var(--color-primary-default));
+        accent-color:
+            rgb(var(--color-primary-strong));
+    }
+
+    button,
+    a,
+    [role="button"] {
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+
+    button,
+    [role="button"] {
+        user-select: none;
+    }
+
+    @media (pointer: coarse) {
+        input,
+        textarea,
+        select {
+            font-size: 1rem;
+        }
+    }
+
+    @media (pointer: fine) {
+        [data-surface="admin"] {
+            --space-card: 1rem;
+            --control-h: 2.625rem;
+        }
+    }
+}
+
+/* Kinetic Micro-Animations */
+
+@keyframes popSpring {
+    0% {
+        transform: scale(0.96);
+    }
+    50% {
+        transform: scale(1.02);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.animate-pop {
+    animation: popSpring 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+

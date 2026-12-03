@@ -1,0 +1,158 @@
+/* Faculty workspace: CitiRx tokens, role-scoped surfaces, controls, and touch targets. */
+.role-faculty { --radius-card: 16px; --lip-size: 0px; }
+.role-faculty :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid rgb(var(--color-primary-ink)); outline-offset: 3px;
+}
+.role-faculty ::selection { background: rgb(var(--color-primary-tint)); color: rgb(var(--color-primary-ink)); }
+.role-faculty a { text-underline-offset: 4px; }
+.role-faculty :is(.app-content-shell, main, .grid > *, .flex > *) { min-width: 0; }
+.role-faculty .profile-level-badge { display: none; }
+.role-faculty .admin-topbar { background: rgb(var(--color-canvas)); border-color: rgb(var(--color-line)); box-shadow: none; }
+.role-faculty .ui-page-title { font-size: clamp(1.25rem, 2vw, 1.75rem); font-weight: 800; letter-spacing: -.025em; }
+.role-faculty .ui-page-description { color: rgb(var(--color-ink-muted)); }
+.role-faculty main :is(h2, h3) { letter-spacing: -.015em; text-wrap: balance; }
+.role-faculty .ui-card { border: 1px solid rgb(var(--color-line)); box-shadow: none; border-radius: 16px; background: rgb(var(--color-surface)); }
+
+/* Buttons and actions. */
+.role-faculty .ui-button { min-height: 44px; border-width: 1px; border-radius: 12px; box-shadow: none; transform: none; font-weight: 750; }
+.role-faculty .ui-button-primary {
+    background: rgb(var(--color-primary-strong)); color: #fff; border-color: rgb(var(--color-primary-strong));
+    box-shadow: 0 3px 0 rgb(var(--color-primary-lip));
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+.role-faculty .ui-button-primary:hover { filter: brightness(.94); }
+.role-faculty .ui-button-primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgb(var(--color-primary-lip)); }
+.role-faculty .ui-button-secondary { background: rgb(var(--color-surface)); border-color: rgb(var(--color-line-strong)); color: rgb(var(--color-ink)); }
+.role-faculty .ui-button:disabled { opacity: .55; cursor: not-allowed; }
+.role-faculty main :is(button, summary, .btn-press) { min-height: 44px; }
+.role-faculty .admin-sidebar button { min-width: 44px; min-height: 44px; }
+.role-faculty main summary { display: list-item; padding-block: 10px; }
+.role-faculty main :is(a, button).bg-primary { background-color: rgb(var(--color-primary-strong)); color: #fff; }
+.role-faculty :is(main, dialog) :is(a, button):is(.ui-button-danger, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600) {
+    background-color: rgb(var(--color-danger-strong)); color: #fff;
+}
+html[data-comfort="dark"] .role-faculty .ui-button-primary,
+html[data-comfort="dark"] .role-faculty main :is(a, button).bg-primary,
+html[data-comfort="dark"] .role-faculty :is(main, dialog) :is(a, button):is(.ui-button-danger, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600) {
+    color: rgb(var(--color-canvas));
+}
+
+/* Form controls (background-color keeps @tailwindcss/forms select chevrons intact). */
+.role-faculty .ui-field-control,
+.role-faculty main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    min-width: 0; max-width: 100%; min-height: 46px; font-size: 16px;
+    background-color: rgb(var(--color-surface)); color: rgb(var(--color-ink));
+    border: 2px solid rgb(var(--color-line-strong)); border-radius: 12px;
+    caret-color: rgb(var(--color-primary-ink));
+}
+.role-faculty main :is(input, textarea)::placeholder { color: rgb(var(--color-ink-muted)); opacity: 1; }
+.role-faculty main :is(input, select, textarea):focus { border-color: rgb(var(--color-primary-ink)); }
+.role-faculty .ui-field-control[aria-invalid="true"],
+.role-faculty main :is(input, textarea, select)[aria-invalid="true"] { border-color: rgb(var(--color-danger-strong)); }
+.role-faculty main input[type="file"],
+.role-faculty main input[type="date"],
+.role-faculty main input[type="datetime-local"] { width: 100%; }
+.role-faculty main input::file-selector-button {
+    margin-right: 12px; padding: 5px 12px; border: 0; border-radius: 8px;
+    background: rgb(var(--color-primary-tint)); color: rgb(var(--color-primary-ink)); font-weight: 700;
+}
+
+/* Tables, containment, and faculty-specific components. */
+.role-faculty main :is(h1, h2, h3, p, li, dt, dd, label, code, pre) { overflow-wrap: anywhere; }
+.role-faculty main .overflow-x-auto,
+.role-faculty .rx-admin-table-scroll {
+    position: relative; width: 100%; max-width: 100%; overflow-x: auto;
+    overscroll-behavior-inline: contain; scrollbar-color: rgb(var(--color-line-strong)) transparent; scrollbar-width: thin;
+}
+.role-faculty main table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.role-faculty main thead { background: rgb(var(--color-surface-2)); color: rgb(var(--color-ink-muted)); }
+.role-faculty main th { padding: 14px 16px; font-size: 11px; font-weight: 800; line-height: 1.5; letter-spacing: .035em; text-transform: none; }
+.role-faculty main td { padding: 16px; vertical-align: top; line-height: 1.6; }
+.role-faculty main tbody tr:hover { background: rgb(var(--color-surface-2)); }
+.role-faculty .rx-faculty-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 24px; }
+.role-faculty .rx-faculty-workspace > *, .role-faculty .rx-faculty-intro > div { min-width: 0; }
+.role-faculty .rx-faculty-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 28px; background: rgb(var(--color-primary-tint)); border-radius: 16px; }
+.role-faculty .rx-faculty-intro h2 { font-size: clamp(1.35rem, 2vw, 1.75rem); font-weight: 800; line-height: 1.25; color: rgb(var(--color-primary-ink)); letter-spacing: -.025em; }
+.role-faculty .rx-faculty-intro p { margin-top: 8px; max-width: 58ch; line-height: 1.6; font-size: 14px; color: rgb(var(--color-primary-ink)); }
+.role-faculty .rx-faculty-intro img { width: 112px; height: 112px; object-fit: contain; flex-shrink: 0; }
+.role-faculty .rx-faculty-intro .ui-button { margin-top: 16px; }
+.role-faculty .rx-faculty-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid rgb(var(--color-line)); margin: 0; }
+.role-faculty .rx-faculty-summary > div { min-width: 0; padding: 20px; }
+.role-faculty .rx-faculty-summary > div + div { border-left: 1px solid rgb(var(--color-line)); }
+.role-faculty .rx-faculty-summary dt { font-size: 12px; color: rgb(var(--color-ink-muted)); font-weight: 600; }
+.role-faculty .rx-faculty-summary dd { margin: 8px 0 0; font-size: 28px; line-height: 1.15; font-weight: 800; color: rgb(var(--color-ink)); font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.role-faculty .rx-faculty-summary p { margin-top: 6px; font-size: 12px; color: rgb(var(--color-ink-muted)); }
+.role-faculty .rx-faculty-support.ui-card { background: rgb(var(--color-surface)); border-color: rgb(var(--color-line)); }
+.role-faculty .rx-faculty-support h2 { color: rgb(var(--color-ink)); }
+.role-faculty .rx-faculty-support p { color: rgb(var(--color-ink-muted)); }
+.role-faculty .rx-faculty-support td > a { display: flex; width: fit-content; }
+.role-faculty .rx-faculty-domain-row { border-radius: 0; border-bottom: 1px solid rgb(var(--color-line)); background: transparent; padding-inline: 0; }
+.role-faculty .rx-faculty-domain-row:last-child { border-bottom: 0; }
+.role-faculty .rx-faculty-domain-row .truncate { white-space: normal; overflow: visible; }
+.role-faculty #assign-intervention { scroll-margin-top: 24px; }
+.role-faculty .rx-faculty-intervention { position: relative; }
+.role-faculty .rx-faculty-note { margin-top: 16px; padding-block: 12px; border-block: 1px solid rgb(var(--color-line)); }
+.role-faculty .rx-faculty-header-toggle { display: none; }
+.role-faculty .rx-faculty-header .ui-page-header-actions > .ui-badge { align-self: flex-start; }
+
+/* Shared content surfaces inherit faculty colors without altering other roles. */
+.role-faculty main :is(.bg-white, .bg-slate-50) { background: rgb(var(--color-surface)); }
+.role-faculty main :is(.text-slate-900, .text-slate-800, .text-slate-700) { color: rgb(var(--color-ink)); }
+.role-faculty main :is(.text-slate-600, .text-slate-500) { color: rgb(var(--color-ink-muted)); }
+.role-faculty main :is(.border-slate-200, .border-slate-300) { border-color: rgb(var(--color-line)); }
+.role-faculty main :is(.rounded-3xl, .rounded-2xl):is(.bg-white, .bg-slate-50) { border-width: 1px; border-radius: 16px; box-shadow: none; }
+
+@media screen and (max-width: 1023px) {
+    .role-faculty .admin-sidebar { display: none; }
+    .role-faculty .app-content-shell { padding-left: 0; padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+    .role-faculty .admin-topbar { position: relative; }
+    .role-faculty .admin-topbar > div { padding-block: 6px; }
+    .role-faculty .rx-faculty-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; }
+    .role-faculty .rx-faculty-header .ui-page-header-text { display: contents; }
+    .role-faculty .rx-faculty-header .ui-page-title { grid-area: 1 / 1; font-size: 18px; }
+    .role-faculty .rx-faculty-header-toggle { grid-area: 1 / 2; display: inline-flex; align-items: center; justify-content: center; position: relative; isolation: isolate; width: 48px; height: 44px; border: 0; background: transparent; color: rgb(var(--color-ink)); border-radius: 999px; cursor: pointer; }
+    .role-faculty .rx-faculty-header-toggle::before { content: ''; position: absolute; z-index: -1; inset: 8px 0; border: 1px solid rgb(var(--color-line-strong)); border-radius: 999px; background: rgb(var(--color-surface)); }
+    .role-faculty .rx-faculty-header-toggle[aria-expanded="true"]::before { background: rgb(var(--color-primary-tint)); border-color: rgb(var(--color-primary-ink)); }
+    .role-faculty .rx-faculty-header-toggle > svg { transition: transform 180ms ease; }
+    .role-faculty .rx-faculty-header-toggle[aria-expanded="true"] > svg { transform: rotate(90deg); }
+    .role-faculty .rx-faculty-header :is(.ui-page-description, .ui-page-header-actions) { grid-column: 1 / -1; margin: 8px 0; }
+    .role-faculty .rx-faculty-header[data-expanded="false"] :is(.ui-page-description, .ui-page-header-actions) { display: none; }
+    .role-faculty .rx-faculty-header .ui-page-header-actions { width: 100%; flex-direction: column; align-items: stretch; gap: 8px; }
+    .role-faculty .rx-faculty-header .ui-page-header-actions > .flex { flex-wrap: wrap; }
+    .role-faculty .rx-faculty-header .ui-page-header-actions .ui-button {
+        width: 100%; min-height: 44px; justify-content: flex-start;
+        border: 0; background: transparent; color: rgb(var(--color-primary-ink));
+        box-shadow: none; transform: none; text-align: left;
+    }
+    .role-faculty .rx-faculty-header .ui-page-header-actions .ui-button:hover { background: rgb(var(--color-surface-2)); }
+    .role-faculty .app-mobile-nav { display: flex; gap: 4px; padding: 4px max(12px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: rgb(var(--color-surface)); backdrop-filter: none; box-shadow: none; }
+    .role-faculty .app-mobile-nav > .admin-mobile-link { flex: 1 1 0%; min-width: 0; min-height: 48px; font-size: 11px; font-weight: 600; border: 1px solid transparent; border-radius: 10px; transform: none; }
+    .role-faculty .app-mobile-nav .admin-mobile-link[aria-current="page"] { background: rgb(var(--color-primary-tint)); color: rgb(var(--color-primary-ink)); border-color: rgb(var(--color-line-strong)); }
+    html[data-comfort="dark"] .role-faculty .app-mobile-nav .admin-mobile-link:not([aria-current="page"]) { color: rgb(var(--color-ink)); }
+}
+
+@media screen and (max-width: 639px) {
+    .role-faculty .rx-faculty-workspace { gap: 20px; padding-top: 20px; }
+    .role-faculty .rx-faculty-intro { padding: 20px; gap: 12px; align-items: flex-start; }
+    .role-faculty .rx-faculty-intro img { display: none; }
+    .role-faculty .rx-faculty-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .role-faculty .rx-faculty-summary > div { padding: 16px 12px; }
+    .role-faculty .rx-faculty-summary > div:nth-child(3) { border-left: 0; }
+    .role-faculty .rx-faculty-summary > div:nth-child(n+3) { border-top: 1px solid rgb(var(--color-line)); }
+    .role-faculty .rx-faculty-summary dd { font-size: 24px; }
+    .role-faculty .rx-faculty-intervention .ui-button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .role-faculty .rx-faculty-header-toggle > svg,
+    .role-faculty .ui-button-primary { transition: none; }
+    .role-faculty .ui-button-primary:active:not(:disabled) { transform: none; }
+    .role-faculty [x-transition\:enter],
+    .role-faculty main :is(a, button) { transition: none !important; }
+}
+
+@media print {
+    .role-faculty :is(.admin-sidebar, .app-mobile-nav, .rx-faculty-header-toggle) { display: none !important; }
+    .role-faculty .app-content-shell { padding: 0 !important; }
+    .role-faculty .rx-faculty-header :is(.ui-page-description, .ui-page-header-actions) { display: block !important; }
+}

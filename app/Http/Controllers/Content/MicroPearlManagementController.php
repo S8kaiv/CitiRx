@@ -60,14 +60,19 @@ class MicroPearlManagementController extends Controller
                         MicroPearl::STATUS_DRAFT,
                         MicroPearl::STATUS_IN_REVIEW,
                         MicroPearl::STATUS_PUBLISHED,
+                        'scheduled',
                         MicroPearl::STATUS_RETIRED,
                     ],
                     true,
                 ),
-                fn (Builder $query) => $query->where(
-                    'content_status',
-                    $status,
-                ),
+                // Keep Published aligned with the live student gate and expose future-dated publications under Scheduled.
+                fn (Builder $query) => match ($status) {
+                    MicroPearl::STATUS_PUBLISHED => $query->published(),
+                    'scheduled' => $query
+                        ->where('content_status', MicroPearl::STATUS_PUBLISHED)
+                        ->where('published_at', '>', now()),
+                    default => $query->where('content_status', $status),
+                },
             )
             ->when(
                 $search !== '',

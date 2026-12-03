@@ -49,7 +49,7 @@ it('shows the empty pearl results and the draft action to faculty', function ():
     $this->actingAs($faculty)
         ->get(route('content.pearls.index', ['view' => 'all']))
         ->assertOk()
-        ->assertSeeText('No Micro Pearls match these filters.')
+        ->assertSeeText('No Micro Pearls yet')
         ->assertSeeText('Create Draft')
         ->assertSee(route('content.pearls.create'));
 });
