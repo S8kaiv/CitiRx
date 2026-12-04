@@ -101,8 +101,8 @@ html:fullscreen {
         --color-surface: 255 255 255;
         --color-surface-2: 241 245 249;
 
-        --color-ink: 30 41 59;
-        --color-ink-muted: 71 85 105;
+        --color-ink: 55 52 74;
+        --color-ink-muted: 108 104 128;
 
         --color-line: 226 232 240;
         --color-line-strong: 203 213 225;
@@ -212,8 +212,8 @@ html:fullscreen {
         --color-surface: 30 41 59;
         --color-surface-2: 51 65 85;
 
-        --color-ink: 226 232 240;
-        --color-ink-muted: 148 163 184;
+        --color-ink: 216 212 226;
+        --color-ink-muted: 162 156 180;
 
         --color-line: 71 85 105;
         --color-line-strong: 100 116 139;

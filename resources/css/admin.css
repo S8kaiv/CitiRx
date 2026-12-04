@@ -4,8 +4,6 @@ body.role-faculty {
     --color-canvas: 250 249 246;
     --color-surface: 255 255 255;
     --color-surface-2: 246 244 250;
-    --color-ink: 41 36 61;
-    --color-ink-muted: 101 95 117;
     --color-line: 229 225 236;
     --color-line-strong: 193 185 207;
     --color-primary-default: 104 64 222;
@@ -29,8 +27,6 @@ html[data-comfort="dark"] body.role-faculty {
     --color-canvas: 23 21 34;
     --color-surface: 33 30 48;
     --color-surface-2: 43 38 60;
-    --color-ink: 242 237 249;
-    --color-ink-muted: 187 179 204;
     --color-line: 68 60 84;
     --color-line-strong: 116 105 136;
     --color-primary-default: 183 160 255;
@@ -49,36 +45,36 @@ html[data-comfort="dark"] body.role-faculty {
     --color-danger-ink: 255 178 197;
 }
 
-/* Admin cosmetic themes (scoped strictly to role-admin; student & faculty untouched). */
-body.role-admin.theme-forest {
+/* Admin & Faculty cosmetic themes (scoped strictly to role-admin & role-faculty; student untouched). */
+:is(body.role-admin, body.role-faculty).theme-forest {
     --color-primary-default: 16 185 129;
     --color-primary-strong: 4 120 87;
     --color-primary-lip: 6 95 70;
     --color-primary-tint: 209 250 229;
     --color-primary-ink: 6 95 70;
 }
-body.role-admin.theme-sakura {
+:is(body.role-admin, body.role-faculty).theme-sakura {
     --color-primary-default: 244 63 94;
     --color-primary-strong: 190 18 60;
     --color-primary-lip: 159 18 57;
     --color-primary-tint: 255 228 230;
     --color-primary-ink: 159 18 57;
 }
-body.role-admin.theme-midnight {
+:is(body.role-admin, body.role-faculty).theme-midnight {
     --color-primary-default: 71 85 105;
     --color-primary-strong: 51 65 85;
     --color-primary-lip: 15 23 42;
     --color-primary-tint: 241 245 249;
     --color-primary-ink: 30 41 59;
 }
-body.role-admin.theme-ocean {
+:is(body.role-admin, body.role-faculty).theme-ocean {
     --color-primary-default: 14 165 233;
     --color-primary-strong: 3 105 161;
     --color-primary-lip: 7 89 133;
     --color-primary-tint: 224 242 254;
     --color-primary-ink: 7 89 133;
 }
-body.role-admin.theme-solar {
+:is(body.role-admin, body.role-faculty).theme-solar {
     --color-primary-default: 245 158 11;
     --color-primary-strong: 180 83 9;
     --color-primary-lip: 146 64 14;
@@ -86,7 +82,7 @@ body.role-admin.theme-solar {
     --color-primary-ink: 146 64 14;
 }
 
-html[data-comfort="dark"] body.role-admin.theme-forest {
+html[data-comfort="dark"] :is(body.role-admin, body.role-faculty).theme-forest {
     --color-canvas: 13 30 25;
     --color-surface: 21 43 35;
     --color-surface-2: 30 55 45;
@@ -98,7 +94,7 @@ html[data-comfort="dark"] body.role-admin.theme-forest {
     --color-primary-tint: 16 62 47;
     --color-primary-ink: 167 243 208;
 }
-html[data-comfort="dark"] body.role-admin.theme-sakura {
+html[data-comfort="dark"] :is(body.role-admin, body.role-faculty).theme-sakura {
     --color-canvas: 41 22 34;
     --color-surface: 55 32 46;
     --color-surface-2: 68 41 57;
@@ -110,7 +106,7 @@ html[data-comfort="dark"] body.role-admin.theme-sakura {
     --color-primary-tint: 84 22 45;
     --color-primary-ink: 254 205 211;
 }
-html[data-comfort="dark"] body.role-admin.theme-midnight {
+html[data-comfort="dark"] :is(body.role-admin, body.role-faculty).theme-midnight {
     --color-canvas: 14 23 44;
     --color-surface: 24 35 62;
     --color-surface-2: 34 47 76;
@@ -122,7 +118,7 @@ html[data-comfort="dark"] body.role-admin.theme-midnight {
     --color-primary-tint: 35 49 78;
     --color-primary-ink: 226 232 240;
 }
-html[data-comfort="dark"] body.role-admin.theme-ocean {
+html[data-comfort="dark"] :is(body.role-admin, body.role-faculty).theme-ocean {
     --color-canvas: 10 28 43;
     --color-surface: 18 40 57;
     --color-surface-2: 26 53 73;
@@ -134,7 +130,7 @@ html[data-comfort="dark"] body.role-admin.theme-ocean {
     --color-primary-tint: 15 58 84;
     --color-primary-ink: 186 230 253;
 }
-html[data-comfort="dark"] body.role-admin.theme-solar {
+html[data-comfort="dark"] :is(body.role-admin, body.role-faculty).theme-solar {
     --color-canvas: 38 27 16;
     --color-surface: 52 38 24;
     --color-surface-2: 66 49 31;

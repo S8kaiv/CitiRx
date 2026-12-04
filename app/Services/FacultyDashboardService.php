@@ -16,9 +16,18 @@ class FacultyDashboardService
         protected ReadinessService $readiness,
     ) {}
 
-    public function forFaculty(User $faculty): array
-    {
+    public function forFaculty(
+        User $faculty,
+        array $filters = [],
+    ): array {
         $cohort = $this->cohortFor($faculty);
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $rosterFilter = (string) ($filters['roster_filter'] ?? 'all');
+
+        if (! in_array($rosterFilter, ['all', 'diagnostic_done', 'diagnostic_pending', 'at_risk'], true)) {
+            $rosterFilter = 'all';
+        }
 
         if ($cohort === null) {
             return [
@@ -27,11 +36,16 @@ class FacultyDashboardService
                 'readinessBands' => null,
                 'domainMastery' => collect(),
                 'supportStudents' => collect(),
+                'supportTotal' => 0,
                 'interventionCounts' => null,
                 'students' => null,
                 'targets' => collect(),
                 'formOptions' => collect(),
                 'interventionTypes' => FacultyIntervention::TYPE_LABELS,
+                'rosterFilters' => [
+                    'search' => '',
+                    'roster_filter' => 'all',
+                ],
             ];
         }
 
@@ -70,15 +84,27 @@ class FacultyDashboardService
 
             'supportStudents' => $this->studentsNeedingSupport($cohort),
 
+            'supportTotal' => $this->studentsNeedingSupportCount($cohort),
+
             'interventionCounts' => $this->interventionCounts($faculty),
 
-            'students' => $this->paginatedStudents($cohort),
+            'students' => $this->paginatedStudents(
+                $cohort,
+                15,
+                $search,
+                $rosterFilter,
+            ),
 
             'targets' => $this->interventionTargets($cohort),
 
             'formOptions' => $this->formOptions(),
 
             'interventionTypes' => FacultyIntervention::TYPE_LABELS,
+
+            'rosterFilters' => [
+                'search' => $search,
+                'roster_filter' => $rosterFilter,
+            ],
         ];
     }
 
@@ -101,7 +127,11 @@ class FacultyDashboardService
         User $faculty,
         int $perPage = 15,
         ?string $status = null,
+        ?string $search = null,
+        ?string $type = null,
     ): LengthAwarePaginator {
+        $search = trim((string) $search);
+
         return FacultyIntervention::query()
             ->where(
                 'faculty_id',
@@ -109,8 +139,28 @@ class FacultyDashboardService
             )
             ->whereHas('targetUser', fn ($q) => $q->where('cohort_id', $faculty->cohort_id)->where('role', 'student')->whereNull('deleted_at'))
             ->when(in_array($status, ['open', 'completed'], true), fn ($q) => $q->where('is_completed', $status === 'completed'))
+            ->when(
+                $type !== null && array_key_exists($type, FacultyIntervention::TYPE_LABELS),
+                fn ($q) => $q->where('intervention_type', $type),
+            )
+            ->when(
+                $search !== '',
+                function ($q) use ($search): void {
+                    $like = '%'.addcslashes($search, '%_\\').'%';
+
+                    $q->where(function ($sub) use ($like): void {
+                        $sub->where('custom_message', 'like', $like)
+                            ->orWhereHas('targetUser', fn ($userQuery) => $userQuery
+                                ->where('first_name', 'like', $like)
+                                ->orWhere('last_name', 'like', $like)
+                                ->orWhere('student_id', 'like', $like))
+                            ->orWhereHas('domain', fn ($domainQuery) => $domainQuery
+                                ->where('domain_name', 'like', $like));
+                    });
+                },
+            )
             ->with([
-                'targetUser:user_id,first_name,last_name,student_id,deleted_at',
+                'targetUser:user_id,first_name,middle_name,last_name,student_id,deleted_at',
 
                 'domain:domain_id,domain_number,domain_name',
 
@@ -396,10 +446,9 @@ class FacultyDashboardService
             );
     }
 
-    private function studentsNeedingSupport(
+    private function studentsNeedingSupportQuery(
         Cohort $cohort,
-        int $limit = 20,
-    ): Collection {
+    ) {
         $threshold =
             ReadinessService::BAND_THRESHOLDS[
                 'developing'
@@ -432,7 +481,20 @@ class FacultyDashboardService
                             $threshold,
                         );
                 },
-            )
+            );
+    }
+
+    private function studentsNeedingSupportCount(
+        Cohort $cohort,
+    ): int {
+        return $this->studentsNeedingSupportQuery($cohort)->count();
+    }
+
+    private function studentsNeedingSupport(
+        Cohort $cohort,
+        int $limit = 20,
+    ): Collection {
+        return $this->studentsNeedingSupportQuery($cohort)
             ->orderBy(
                 'is_diagnostic_completed',
             )
@@ -487,7 +549,7 @@ class FacultyDashboardService
             );
     }
 
-    private function interventionCounts(
+    public function interventionCounts(
         User $faculty,
     ): array {
         $row = DB::table(
@@ -525,7 +587,14 @@ class FacultyDashboardService
     private function paginatedStudents(
         Cohort $cohort,
         int $perPage = 15,
+        string $search = '',
+        string $rosterFilter = 'all',
     ): LengthAwarePaginator {
+        $atRiskThreshold =
+            ReadinessService::BAND_THRESHOLDS[
+                'developing'
+            ];
+
         return User::query()
             ->where(
                 'cohort_id',
@@ -534,6 +603,33 @@ class FacultyDashboardService
             ->where(
                 'role',
                 'student',
+            )
+            ->when(
+                $search !== '',
+                function ($query) use ($search): void {
+                    $like = '%'.addcslashes($search, '%_\\').'%';
+
+                    $query->where(function ($sub) use ($like): void {
+                        $sub->where('first_name', 'like', $like)
+                            ->orWhere('last_name', 'like', $like)
+                            ->orWhere('student_id', 'like', $like);
+                    });
+                },
+            )
+            ->when(
+                $rosterFilter === 'diagnostic_done',
+                fn ($query) => $query->where('is_diagnostic_completed', true),
+            )
+            ->when(
+                $rosterFilter === 'diagnostic_pending',
+                fn ($query) => $query->where('is_diagnostic_completed', false),
+            )
+            ->when(
+                $rosterFilter === 'at_risk',
+                fn ($query) => $query
+                    ->where('is_diagnostic_completed', true)
+                    ->whereNotNull('predicted_readiness_pct')
+                    ->where('predicted_readiness_pct', '<', $atRiskThreshold),
             )
             ->orderBy(
                 'last_name',
@@ -553,7 +649,8 @@ class FacultyDashboardService
                     'predicted_readiness_pct',
                 ],
                 'students_page',
-            );
+            )
+            ->withQueryString();
     }
 
     private function interventionTargets(

@@ -19,6 +19,10 @@ class FacultyDashboardController extends Controller
             'dashboard.faculty',
             $this->dashboard->forFaculty(
                 $request->user(),
+                [
+                    'search' => trim((string) $request->query('search', '')),
+                    'roster_filter' => (string) $request->query('roster_filter', 'all'),
+                ],
             ),
         );
     }

@@ -1,5 +1,5 @@
 @php
-    $isAdminProfile = in_array($user->role, ['admin', 'dean'], true);
+    $isAdminProfile = in_array($user->role, ['admin', 'dean', 'faculty'], true);
 
     $displayName = method_exists($user, 'fullName')
         ? trim($user->fullName())
@@ -72,7 +72,9 @@
 
 <x-app-layout>
     <x-slot name="header">
-        @if ($isAdminProfile)
+        @if ($user->role === 'faculty')
+            <x-faculty.page-header title="{{ __('Account Profile') }}" />
+        @elseif ($isAdminProfile)
             <x-admin.page-header title="{{ __('Account Profile') }}" />
         @else
             <x-ui.page-header title="{{ __('Account Profile') }}" />
@@ -213,7 +215,7 @@
                                         Theme Locker
                                     </h3>
                                     <p class="mt-1 text-sm leading-relaxed text-ink-muted">
-                                        Choose a color theme for your admin workspace. Applies immediately across Light and Dark mode.
+                                        Choose a color theme for your workspace. Applies immediately across Light and Dark mode.
                                     </p>
                                 </div>
 

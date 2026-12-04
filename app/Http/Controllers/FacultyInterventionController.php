@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreFacultyInterventionRequest;
+use App\Models\FacultyIntervention;
 use App\Services\FacultyDashboardService;
 use App\Services\FacultyInterventionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class FacultyInterventionController extends Controller
@@ -20,7 +22,12 @@ class FacultyInterventionController extends Controller
         Request $request,
     ): View|RedirectResponse {
         $faculty = $request->user();
-        $request->validate(['status' => ['nullable', 'in:open,completed,all']]);
+
+        $validated = $request->validate([
+            'status' => ['nullable', 'in:open,completed,all'],
+            'type' => ['nullable', Rule::in(array_keys(FacultyIntervention::TYPE_LABELS))],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
 
         if (
             $this->dashboard->cohortFor(
@@ -37,14 +44,25 @@ class FacultyInterventionController extends Controller
                 );
         }
 
+        $status = $validated['status'] ?? 'open';
+        $type = $validated['type'] ?? '';
+        $search = trim((string) ($validated['search'] ?? ''));
+
         return view(
             'faculty.interventions',
             [
                 'interventions' => $this->dashboard
                     ->paginatedInterventions(
                         $faculty,
-                        status: $request->input('status', 'open'),
+                        status: $status,
+                        search: $search !== '' ? $search : null,
+                        type: $type !== '' ? $type : null,
                     ),
+                'counts' => $this->dashboard->interventionCounts($faculty),
+                'statusFilter' => $status,
+                'typeFilter' => $type,
+                'search' => $search,
+                'interventionTypes' => FacultyIntervention::TYPE_LABELS,
             ],
         );
     }

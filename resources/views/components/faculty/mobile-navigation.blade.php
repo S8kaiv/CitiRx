@@ -20,15 +20,15 @@
 />
 
 <x-admin.mobile-link
+    :href="route('content.pearls.index')"
+    label="Pearls"
+    icon="questions"
+    :active="request()->routeIs('content.pearls.*')"
+/>
+
+<x-admin.mobile-link
     :href="route('pearls.index')"
     label="Library"
     icon="pearls"
     :active="request()->routeIs('pearls.*')"
-/>
-
-<x-admin.mobile-link
-    :href="route('content.pearls.index')"
-    label="Manage"
-    icon="questions"
-    :active="request()->routeIs('content.pearls.*')"
 />
