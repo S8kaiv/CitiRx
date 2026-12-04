@@ -4,8 +4,6 @@
     --color-canvas: 250 249 246;
     --color-surface: 255 255 255;
     --color-surface-2: 250 249 246;
-    --color-ink: 41 36 61;
-    --color-ink-muted: 101 95 117;
     --color-line: 229 225 236;
     --color-line-strong: 229 225 236;
     --color-primary-strong: 104 64 222;
@@ -35,8 +33,6 @@ html[data-comfort="dark"] .rx-auth {
     --color-canvas: 23 21 34;
     --color-surface: 33 30 48;
     --color-surface-2: 45 36 69;
-    --color-ink: 242 237 249;
-    --color-ink-muted: 187 179 204;
     --color-line: 81 72 94;
     --color-line-strong: 81 72 94;
     --color-primary-strong: 183 160 255;

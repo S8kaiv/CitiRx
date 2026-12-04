@@ -101,8 +101,6 @@ html[data-comfort="dark"] body.role-student {
     --color-canvas: 23 21 34;
     --color-surface: 33 30 48;
     --color-surface-2: 43 38 60;
-    --color-ink: 242 237 249;
-    --color-ink-muted: 187 179 204;
     --color-line: 68 60 84;
     --color-line-strong: 116 105 136;
     --color-success-strong: 110 221 170;
@@ -131,8 +129,6 @@ body.role-student.theme-standard {
     --color-canvas: 250 249 246;
     --color-surface: 255 255 255;
     --color-surface-2: 246 244 250;
-    --color-ink: 41 36 61;
-    --color-ink-muted: 101 95 117;
     --color-line: 229 225 236;
     --color-line-strong: 193 185 207;
     --color-primary-default: 104 64 222;
@@ -154,8 +150,6 @@ html[data-comfort="dark"] body.role-student.theme-standard {
     --color-canvas: 23 21 34;
     --color-surface: 33 30 48;
     --color-surface-2: 43 38 60;
-    --color-ink: 242 237 249;
-    --color-ink-muted: 187 179 204;
     --color-line: 68 60 84;
     --color-line-strong: 116 105 136;
     --color-primary-default: 183 160 255;

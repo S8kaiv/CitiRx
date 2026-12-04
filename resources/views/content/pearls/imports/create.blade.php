@@ -25,13 +25,13 @@
             </x-ui.alert>
         @endif
 
-        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
+        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-stretch lg:gap-5">
             <x-ui.card class="min-w-0">
                 <form
                     method="POST"
                     action="{{ route('content.pearls.imports.preview') }}"
                     enctype="multipart/form-data"
-                    class="space-y-4"
+                    class="flex flex-col gap-4"
                 >
                     @csrf
 

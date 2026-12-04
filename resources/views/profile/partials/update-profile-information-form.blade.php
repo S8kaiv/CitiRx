@@ -30,7 +30,9 @@
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
-                <x-input-label for="first_name" :value="__('First Name')" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted" />
+                <x-input-label for="first_name" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted">
+                    {{ __('First Name') }} <span class="text-danger-ink" aria-hidden="true">*</span>
+                </x-input-label>
                 <x-text-input
                     id="first_name"
                     name="first_name"
@@ -46,7 +48,9 @@
             </div>
 
             <div>
-                <x-input-label for="last_name" :value="__('Last Name')" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted" />
+                <x-input-label for="last_name" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted">
+                    {{ __('Last Name') }} <span class="text-danger-ink" aria-hidden="true">*</span>
+                </x-input-label>
                 <x-text-input
                     id="last_name"
                     name="last_name"
@@ -78,7 +82,9 @@
         </div>
 
         <div>
-            <x-input-label for="email" :value="__('Email')" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted" />
+            <x-input-label for="email" class="block text-xs font-extrabold uppercase tracking-wider text-ink-muted">
+                {{ __('Email ') }} <span class="text-danger-ink" aria-hidden="true">*</span>
+            </x-input-label>
             <x-text-input
                 id="email"
                 name="email"

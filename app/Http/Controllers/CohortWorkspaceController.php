@@ -8,6 +8,7 @@ use App\Models\Cohort;
 use App\Models\User;
 use App\Services\AdminCohortService;
 use App\Services\AdminUserService;
+use App\Services\ReadinessService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,32 +63,173 @@ class CohortWorkspaceController extends Controller
 
     public function index(Request $request): View
     {
+        $user = $request->user();
+
+        if ($user->role === 'faculty') {
+            $cohort = $this->loadCohortWithCounts($user, $user->cohort_id);
+
+            return view('cohorts.index', [
+                'cohorts' => collect($cohort ? [$cohort] : []),
+                'routePrefix' => 'faculty.cohorts',
+                'search' => trim((string) $request->query('search', '')),
+                'statusFilter' => 'all',
+                'facultyHub' => $cohort ? $this->buildRosterPayload($request, $cohort) : null,
+            ]);
+        }
+
+        $search = trim((string) $request->query('search', ''));
+        $status = (string) $request->query('status', 'all');
+
+        if (! in_array($status, ['all', 'active', 'archived'], true)) {
+            $status = 'all';
+        }
+
+        $query = $this->visibleCohorts($user)
+            ->withCount([
+                'students',
+                'faculty',
+                'students as diagnostic_completed_count' => fn (Builder $q) => $q->where('is_diagnostic_completed', true),
+            ])
+            ->when(
+                $search !== '',
+                function (Builder $q) use ($search): void {
+                    $like = '%'.addcslashes($search, '%_\\').'%';
+                    $q->where(fn (Builder $sub) => $sub
+                        ->where('cohort_name', 'like', $like)
+                        ->orWhere('academic_year', 'like', $like));
+                },
+            )
+            ->when($status === 'active', fn (Builder $q) => $q->whereNull('archived_at'))
+            ->when($status === 'archived', fn (Builder $q) => $q->whereNotNull('archived_at'))
+            ->orderByRaw('archived_at IS NOT NULL')
+            ->orderBy('cohort_name');
+
         return view('cohorts.index', [
-            'cohorts' => $this->visibleCohorts($request->user())
-                ->withCount(['students', 'faculty'])
-                ->orderByRaw('archived_at IS NOT NULL')
-                ->orderBy('cohort_name')
-                ->paginate(15),
-            'routePrefix' => $request->user()->role.'.cohorts',
+            'cohorts' => $query->paginate(15)->withQueryString(),
+            'routePrefix' => 'dean.cohorts',
+            'search' => $search,
+            'statusFilter' => $status,
+            'facultyHub' => null,
         ]);
     }
 
     public function show(Request $request, Cohort $cohort): View
     {
-        $cohort = $this->visibleCohorts($request->user())
-            ->whereKey($cohort->cohort_id)
-            ->withCount([
-                'students',
-                'students as diagnostic_completed_count' => fn (Builder $query) => $query->where('is_diagnostic_completed', true),
-            ])
-            ->firstOrFail();
+        $cohort = $this->loadCohortWithCounts($request->user(), $cohort->cohort_id);
+        abort_if($cohort === null, 404);
+
+        $payload = $this->buildRosterPayload($request, $cohort);
 
         return view('cohorts.show', [
             'cohort' => $cohort,
-            'students' => $cohort->students()->orderBy('last_name')->orderBy('first_name')->paginate(20),
-            'faculty' => $cohort->faculty()->orderBy('last_name')->orderBy('first_name')->get(),
+            'students' => $payload['students'],
+            'faculty' => $payload['faculty'],
             'routePrefix' => $request->user()->role.'.cohorts',
+            'search' => $payload['search'],
+            'studentFilter' => $payload['studentFilter'],
         ]);
+    }
+
+    private function loadCohortWithCounts(User $user, ?string $cohortId): ?Cohort
+    {
+        if ($cohortId === null) {
+            return null;
+        }
+
+        $atRiskThreshold = ReadinessService::BAND_THRESHOLDS['developing'];
+
+        return $this->visibleCohorts($user)
+            ->whereKey($cohortId)
+            ->withCount([
+                'students',
+                'faculty',
+                'students as diagnostic_completed_count' => fn (Builder $query) => $query->where('is_diagnostic_completed', true),
+                'students as at_risk_count' => fn (Builder $query) => $query
+                    ->where('is_diagnostic_completed', true)
+                    ->whereNotNull('predicted_readiness_pct')
+                    ->where('predicted_readiness_pct', '<', $atRiskThreshold),
+            ])
+            ->first();
+    }
+
+    private function buildRosterPayload(Request $request, Cohort $cohort): array
+    {
+        $user = $request->user();
+        $isFaculty = $user->role === 'faculty';
+        $atRiskThreshold = ReadinessService::BAND_THRESHOLDS['developing'];
+
+        $search = trim((string) $request->query('search', ''));
+        $filter = (string) $request->query('filter', 'all');
+
+        $allowedFilters = $isFaculty
+            ? ['all', 'diagnostic_done', 'diagnostic_pending', 'at_risk', 'open_support']
+            : ['all', 'diagnostic_done', 'diagnostic_pending', 'at_risk'];
+
+        if (! in_array($filter, $allowedFilters, true)) {
+            $filter = 'all';
+        }
+
+        $openSupportStudentCount = $isFaculty
+            ? $cohort->students()
+                ->whereHas('facultyInterventionsReceived', fn (Builder $q) => $q
+                    ->where('faculty_id', $user->user_id)
+                    ->where('is_completed', false))
+                ->count()
+            : 0;
+
+        $students = $cohort->students()
+            ->when(
+                $isFaculty,
+                fn (Builder $query) => $query->withCount([
+                    'facultyInterventionsReceived as open_interventions_count' => fn (Builder $q) => $q
+                        ->where('faculty_id', $user->user_id)
+                        ->where('is_completed', false),
+                ]),
+            )
+            ->when(
+                $search !== '',
+                function (Builder $query) use ($search): void {
+                    $like = '%'.addcslashes($search, '%_\\').'%';
+                    $query->where(fn (Builder $sub) => $sub
+                        ->where('first_name', 'like', $like)
+                        ->orWhere('middle_name', 'like', $like)
+                        ->orWhere('last_name', 'like', $like)
+                        ->orWhere('student_id', 'like', $like));
+                },
+            )
+            ->when(
+                $filter === 'diagnostic_done',
+                fn (Builder $query) => $query->where('is_diagnostic_completed', true),
+            )
+            ->when(
+                $filter === 'diagnostic_pending',
+                fn (Builder $query) => $query->where('is_diagnostic_completed', false),
+            )
+            ->when(
+                $filter === 'at_risk',
+                fn (Builder $query) => $query
+                    ->where('is_diagnostic_completed', true)
+                    ->whereNotNull('predicted_readiness_pct')
+                    ->where('predicted_readiness_pct', '<', $atRiskThreshold),
+            )
+            ->when(
+                $isFaculty && $filter === 'open_support',
+                fn (Builder $query) => $query->whereHas('facultyInterventionsReceived', fn (Builder $q) => $q
+                    ->where('faculty_id', $user->user_id)
+                    ->where('is_completed', false)),
+            )
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->paginate(20)
+            ->withQueryString();
+
+        return [
+            'students' => $students,
+            'faculty' => $cohort->faculty()->orderBy('last_name')->orderBy('first_name')->get(),
+            'search' => $search,
+            'studentFilter' => $filter,
+            'openSupportStudentCount' => $openSupportStudentCount,
+        ];
     }
 
     private function visibleCohorts(User $user): Builder

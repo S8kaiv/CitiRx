@@ -3,6 +3,7 @@
     'label',
     'icon',
     'active' => false,
+    'badge' => null,
 ])
 
 <a
@@ -26,7 +27,11 @@
         {{ $label }}
     </span>
 
-    @if ($active)
+    @if ($badge !== null && (int) $badge > 0)
+        <span class="shrink-0 rounded-full bg-warning-tint px-2 py-0.5 text-[11px] font-extrabold tabular-nums text-warning-ink">
+            {{ (int) $badge > 99 ? '99+' : (int) $badge }}
+        </span>
+    @elseif ($active)
         <span
             class="h-2 w-2 shrink-0 rounded-full bg-primary/70"
             aria-hidden="true"
