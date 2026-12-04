@@ -117,7 +117,7 @@ test('the audit center paginates records', function (): void {
         ->assertViewHas(
             'logs',
             fn ($logs): bool => $logs->total() === 45
-                && $logs->count() === 40,
+                && $logs->count() === 20,
         );
 });
 

@@ -21,8 +21,8 @@ class PreviewMicroPearlImportRequest extends FormRequest
             'csv' => [
                 'required',
                 'file',
-                'extensions:csv',
-                'mimes:csv,txt',
+                'extensions:csv,xlsx',
+                'mimes:csv,txt,xlsx',
                 'max:2048',
             ],
         ];
@@ -31,8 +31,8 @@ class PreviewMicroPearlImportRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'csv.extensions' => 'Upload a file with the .csv extension.',
-            'csv.max' => 'The Micro Pearl CSV must not exceed 2 MB.',
+            'csv.extensions' => 'Upload an Excel (.xlsx) or UTF-8 .csv file.',
+            'csv.max' => 'The Micro Pearl file must not exceed 2 MB.',
         ];
     }
 }

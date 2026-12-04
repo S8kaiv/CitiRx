@@ -16,7 +16,7 @@
 
         @if ($errors->any())
             <x-ui.alert variant="danger">
-                <p class="font-bold">The CSV could not be previewed.</p>
+                <p class="font-bold">The file could not be previewed.</p>
                 <ul class="mt-2 list-disc space-y-1 pl-5 [overflow-wrap:anywhere]">
                     @foreach ($errors->all() as $message)
                         <li>{{ $message }}</li>
@@ -38,17 +38,17 @@
                     <div>
                         <h2 class="font-display text-base font-extrabold text-ink">Upload lessons</h2>
                         <p class="mt-1 text-sm leading-relaxed text-ink-muted">
-                            Preview your CSV before importing the lessons as private drafts.
+                            Upload your saved Excel workbook (.xlsx) or CSV to preview lessons before importing them as private drafts.
                         </p>
                     </div>
 
                     <div>
-                        <label for="csv" class="block text-sm font-bold text-ink">Micro Pearl CSV</label>
+                        <label for="csv" class="block text-sm font-bold text-ink">Micro Pearl file (.xlsx or .csv)</label>
                         <input
                             id="csv"
                             name="csv"
                             type="file"
-                            accept=".csv,text/csv"
+                            accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
                             aria-describedby="pearl-csv-help"
                             aria-invalid="{{ $errors->has('csv') ? 'true' : 'false' }}"
                             required
@@ -58,7 +58,7 @@
                         >
 
                         <p id="pearl-csv-help" class="mt-2 text-sm leading-relaxed text-ink-muted">
-                            CSV UTF-8 only. Up to 200 lessons and 2 MB.
+                            Excel (.xlsx) or CSV UTF-8. Up to 200 lessons and 2 MB.
                         </p>
                     </div>
 
@@ -69,10 +69,10 @@
             </x-ui.card>
 
             <x-ui.card class="min-w-0">
-                <h2 class="font-display text-base font-extrabold text-ink">Prepare a CSV</h2>
+                <h2 class="font-display text-base font-extrabold text-ink">Download template</h2>
 
                 <p class="mt-2 text-sm leading-relaxed text-ink-muted">
-                    Follow the Faculty Guide in the workbook. Enter one lesson per row in the Lessons tab, then save that tab as CSV UTF-8 (Comma delimited).
+                    Open the Faculty Workbook, enter one lesson per row in the <strong>Lessons</strong> tab, save the Excel file, and upload it directly here—no CSV conversion needed.
                 </p>
 
                 <div class="mt-4 grid gap-2 sm:flex sm:flex-wrap lg:grid">
@@ -91,11 +91,11 @@
 
                 <details class="mt-3 border-t border-line text-sm text-ink-muted">
                     <summary class="min-h-11 cursor-pointer select-none py-3 font-bold text-ink">
-                        CSV formatting examples
+                        Formatting examples
                     </summary>
 
                     <div class="space-y-3 leading-relaxed">
-                        <p>Keep the headers in order. Use an existing competency code, an unused display order for that competency, and at least one source reference.</p>
+                        <p>Keep the headers in order on the <strong>Lessons</strong> tab. Use an existing competency code, an unused display order for that competency, and at least one source reference.</p>
                         <p>Separate objectives, key points, pitfalls, prompts, and references with <code>||</code>.</p>
                         <p>Write each recall prompt as <code>Question | Answer</code>. Separate multiple pairs with <code>||</code>.</p>
                     </div>

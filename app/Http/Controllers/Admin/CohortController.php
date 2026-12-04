@@ -13,8 +13,10 @@ use App\Models\Cohort;
 use App\Models\PilotControl;
 use App\Models\User;
 use App\Services\AdminCohortService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use LogicException;
 use RuntimeException;
@@ -25,17 +27,105 @@ class CohortController extends Controller
         protected AdminCohortService $cohorts,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'academic_year' => ['nullable', 'string', 'max:32'],
+            'status' => ['nullable', Rule::in(['active', 'archived', 'all'])],
+            'window' => ['nullable', Rule::in(['open', 'scheduled', 'unscheduled', 'ended'])],
+        ]);
+
+        $filters = [
+            'q' => trim((string) ($validated['q'] ?? '')),
+            'academic_year' => trim((string) ($validated['academic_year'] ?? '')),
+            'status' => $validated['status'] ?? 'active',
+            'window' => $validated['window'] ?? '',
+        ];
+
+        $now = now();
+
+        $query = Cohort::query()
+            ->withCount([
+                'students',
+                'faculty',
+            ]);
+
+        if ($filters['status'] === 'active') {
+            $query->whereNull('archived_at');
+        } elseif ($filters['status'] === 'archived') {
+            $query->whereNotNull('archived_at');
+        }
+
+        if ($filters['academic_year'] !== '') {
+            $query->where('academic_year', $filters['academic_year']);
+        }
+
+        if ($filters['window'] !== '') {
+            $query->whereNull('archived_at');
+
+            match ($filters['window']) {
+                'open' => $query
+                    ->whereNotNull('post_test_opens_at')
+                    ->whereNotNull('post_test_closes_at')
+                    ->where('post_test_opens_at', '<=', $now)
+                    ->where('post_test_closes_at', '>', $now),
+                'scheduled' => $query
+                    ->whereNotNull('post_test_opens_at')
+                    ->whereNotNull('post_test_closes_at')
+                    ->where('post_test_opens_at', '>', $now),
+                'ended' => $query
+                    ->whereNotNull('post_test_opens_at')
+                    ->whereNotNull('post_test_closes_at')
+                    ->where('post_test_closes_at', '<=', $now),
+                'unscheduled' => $query->where(fn (Builder $q) => $q
+                    ->whereNull('post_test_opens_at')
+                    ->orWhereNull('post_test_closes_at')),
+            };
+        }
+
+        if ($filters['q'] !== '') {
+            $pattern = '%'.addcslashes($filters['q'], '\\%_').'%';
+
+            $query->where(fn (Builder $q) => $q
+                ->where('cohort_name', 'like', $pattern)
+                ->orWhere('academic_year', 'like', $pattern));
+        }
+
+        $cohorts = $query
+            ->orderByRaw('archived_at IS NOT NULL')
+            ->orderByDesc('academic_year')
+            ->orderBy('cohort_name')
+            ->paginate(10)
+            ->withQueryString();
+
+        $summaryRow = Cohort::query()
+            ->selectRaw('SUM(CASE WHEN archived_at IS NULL THEN 1 ELSE 0 END) AS active')
+            ->selectRaw('SUM(CASE WHEN archived_at IS NOT NULL THEN 1 ELSE 0 END) AS archived')
+            ->selectRaw(
+                'SUM(CASE WHEN archived_at IS NULL AND post_test_opens_at IS NOT NULL AND post_test_closes_at IS NOT NULL AND post_test_opens_at <= ? AND post_test_closes_at > ? THEN 1 ELSE 0 END) AS window_open',
+                [$now, $now],
+            )
+            ->selectRaw(
+                'SUM(CASE WHEN archived_at IS NULL AND post_test_opens_at IS NOT NULL AND post_test_closes_at IS NOT NULL AND post_test_opens_at > ? THEN 1 ELSE 0 END) AS window_scheduled',
+                [$now],
+            )
+            ->first();
+
         return view('admin.cohorts.index', [
-            'cohorts' => Cohort::query()
-                ->withCount([
-                    'students',
-                    'faculty',
-                ])
-                ->orderByRaw('archived_at IS NOT NULL')
-                ->orderBy('cohort_name')
-                ->get(),
+            'cohorts' => $cohorts,
+            'filters' => $filters,
+            'academicYears' => Cohort::query()
+                ->select('academic_year')
+                ->distinct()
+                ->orderByDesc('academic_year')
+                ->pluck('academic_year'),
+            'summary' => [
+                'active' => (int) ($summaryRow?->active ?? 0),
+                'archived' => (int) ($summaryRow?->archived ?? 0),
+                'window_open' => (int) ($summaryRow?->window_open ?? 0),
+                'window_scheduled' => (int) ($summaryRow?->window_scheduled ?? 0),
+            ],
         ]);
     }
 
@@ -152,7 +242,7 @@ class CohortController extends Controller
                 ->orderBy('last_name')
                 ->orderBy('first_name')
                 ->orderBy('user_id')
-                ->paginate(20)
+                ->paginate(10)
                 ->withQueryString(),
 
             'faculty' => $cohort

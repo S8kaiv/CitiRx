@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Services\ResearchAnalyticsService;
+use OpenSpout\Reader\XLSX\Reader;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -101,4 +102,46 @@ it('returns no sample standard deviation for one observation', function () {
     expect($result['n'])->toBe(1)
         ->and($result['mean'])->toBe(50.0)
         ->and($result['sd'])->toBeNull();
+});
+
+it('exports a multi-sheet excel workbook for administrators only', function () {
+    $student = User::factory()->create(['role' => 'student']);
+    $faculty = User::factory()->create(['role' => 'faculty']);
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->get(route('admin.research-analytics.export'))
+        ->assertRedirect(route('login'));
+
+    $this->actingAs($student)
+        ->get(route('admin.research-analytics.export'))
+        ->assertForbidden();
+
+    $this->actingAs($faculty)
+        ->get(route('admin.research-analytics.export'))
+        ->assertForbidden();
+
+    $response = $this->actingAs($admin)
+        ->get(route('admin.research-analytics.export'))
+        ->assertOk();
+
+    expect($response->headers->get('content-type'))
+        ->toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+    $file = $response->getFile();
+    $reader = new Reader;
+    $reader->open($file->getPathname());
+
+    $sheetNames = [];
+    foreach ($reader->getSheetIterator() as $sheet) {
+        $sheetNames[] = $sheet->getName();
+    }
+    $reader->close();
+    @unlink($file->getPathname());
+
+    expect($sheetNames)->toBe([
+        'Summary & Wilcoxon',
+        'PhLE Subjects',
+        'Cohort Summaries',
+        'Readiness & Funnel',
+    ]);
 });

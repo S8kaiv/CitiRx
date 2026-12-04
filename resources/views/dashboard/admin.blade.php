@@ -15,49 +15,172 @@
 
     @php
         $withoutCohort = $accountStats['students_without_cohort'] + $accountStats['faculty_without_cohort'];
-        $formsNeedingAttention = collect($formStats)
-            ->filter(fn (array $form) => ! $form['validation_complete'])
-            ->count();
 
-        $attention = array_filter([
-            [
-                'label' => 'Research forms needing attention',
-                'count' => $formsNeedingAttention,
-                'url' => route('admin.research-forms.index'),
-            ],
+        $blockedForms = collect($formStats)
+            ->filter(fn (array $form) => ! $form['validation_complete']);
+
+        $formsNeedingAttention = $blockedForms->count();
+
+        $blockedFormLabels = $blockedForms
+            ->pluck('label')
+            ->implode(' · ');
+
+        $unassignedBreakdown = collect([
+            $accountStats['students_without_cohort'] > 0
+                ? number_format($accountStats['students_without_cohort']).' '.str('student')->plural($accountStats['students_without_cohort'])
+                : null,
+            $accountStats['faculty_without_cohort'] > 0
+                ? number_format($accountStats['faculty_without_cohort']).' faculty'
+                : null,
+        ])->filter()->implode(' · ');
+
+        $unverifiedTotal = $accountStats['unverified'];
+        $unverifiedStudents = $accountStats['students_unverified'] ?? 0;
+        $unverifiedOther = max(0, $unverifiedTotal - $unverifiedStudents);
+        $onlyStudentsUnverified = $unverifiedStudents > 0 && $unverifiedOther === 0;
+
+        $unverifiedDetail = match (true) {
+            $onlyStudentsUnverified => 'Students eligible for manual email verification',
+            $unverifiedStudents > 0 => number_format($unverifiedStudents).' '.str('student')->plural($unverifiedStudents).' (manually verifiable) · '.number_format($unverifiedOther).' other',
+            default => 'Active accounts awaiting email verification',
+        };
+
+        $attention = array_values(array_filter([
             [
                 'label' => 'Questions with validation issues',
+                'detail' => 'Partial validation metadata requires review in the question bank',
                 'count' => $questionStats['validation_issues'],
-                'url' => route('admin.questions.index', ['status' => 'validation_issue']),
+                'url' => route('admin.questions.index', ['status' => 'validation_issue']).'#question-results',
+                'severity' => 'danger',
+            ],
+            [
+                'label' => 'Research forms needing attention',
+                'detail' => $blockedFormLabels !== '' ? $blockedFormLabels.' — check readiness audit' : 'Review form readiness audit',
+                'count' => $formsNeedingAttention,
+                'url' => route('admin.research-forms.index'),
+                'severity' => 'warning',
             ],
             [
                 'label' => 'Questions awaiting validation',
+                'detail' => 'Active items in submitted research form versions',
                 'count' => $questionStats['needing_review'],
-                'url' => route('admin.questions.index', ['status' => 'awaiting_validation']),
+                'url' => route('admin.questions.index', ['status' => 'awaiting_validation']).'#question-results',
+                'severity' => 'warning',
             ],
             [
                 'label' => 'Accounts without a cohort',
+                'detail' => $unassignedBreakdown !== '' ? $unassignedBreakdown : 'Active student and faculty accounts',
                 'count' => $withoutCohort,
                 'url' => route('admin.users.index', ['no_cohort' => 1]),
+                'severity' => 'warning',
             ],
             [
-                'label' => 'Unverified accounts',
-                'count' => $accountStats['unverified'],
-                'url' => route('admin.users.index', ['verification' => 'unverified']),
+                'label' => $onlyStudentsUnverified ? 'Unverified student accounts' : 'Unverified accounts',
+                'detail' => $unverifiedDetail,
+                'count' => $unverifiedTotal,
+                'url' => route('admin.users.index', $onlyStudentsUnverified
+                    ? ['role' => 'student', 'verification' => 'unverified']
+                    : ['verification' => 'unverified']),
+                'severity' => 'warning',
             ],
             [
                 'label' => 'Micro Pearls awaiting review',
+                'detail' => 'Submitted lessons ready for content review or publishing',
                 'count' => $pearlStats['in_review'],
-                'url' => route('content.pearls.index', ['status' => 'in_review']),
+                'url' => route('content.pearls.index', ['status' => 'in_review']).'#pearl-results',
+                'severity' => 'warning',
             ],
-        ], fn (array $item) => $item['count'] > 0);
+        ], fn (array $item) => $item['count'] > 0));
+
+        $overviewMetrics = [
+            [
+                'label' => 'Active students',
+                'total' => $accountStats['students'],
+                'hint' => 'View student directory',
+                'url' => route('admin.users.index', ['role' => 'student']),
+                'tone' => 'neutral',
+            ],
+            [
+                'label' => 'Active faculty',
+                'total' => $accountStats['faculty'],
+                'hint' => 'View faculty accounts',
+                'url' => route('admin.users.index', ['role' => 'faculty']),
+                'tone' => 'neutral',
+            ],
+            [
+                'label' => 'Active cohorts',
+                'total' => $cohortStats['active'],
+                'hint' => $cohortStats['archived'] > 0
+                    ? number_format($cohortStats['archived']).' archived'
+                    : 'Manage cohorts',
+                'url' => route('admin.cohorts.index'),
+                'tone' => 'neutral',
+            ],
+            [
+                'label' => 'Unassigned accounts',
+                'total' => $withoutCohort,
+                'hint' => $withoutCohort > 0
+                    ? ($unassignedBreakdown !== '' ? $unassignedBreakdown : 'Assign cohorts')
+                    : 'All assigned',
+                'url' => route('admin.users.index', ['no_cohort' => 1]),
+                'tone' => $withoutCohort > 0 ? 'warning' : 'neutral',
+            ],
+        ];
+
+        $questionTiles = [
+            [
+                'label' => 'Locked',
+                'count' => $questionStats['locked'],
+                'url' => route('admin.questions.index', ['status' => 'locked']).'#question-results',
+                'tone' => 'neutral',
+            ],
+            [
+                'label' => 'Awaiting validation',
+                'count' => $questionStats['needing_review'],
+                'url' => route('admin.questions.index', ['status' => 'awaiting_validation']).'#question-results',
+                'tone' => $questionStats['needing_review'] > 0 ? 'warning' : 'neutral',
+            ],
+            [
+                'label' => 'Validation issues',
+                'count' => $questionStats['validation_issues'],
+                'url' => route('admin.questions.index', ['status' => 'validation_issue']).'#question-results',
+                'tone' => $questionStats['validation_issues'] > 0 ? 'danger' : 'neutral',
+            ],
+            [
+                'label' => 'Placeholders',
+                'count' => $questionStats['placeholders'],
+                'url' => route('admin.questions.index', ['status' => 'placeholder']).'#question-results',
+                'tone' => $questionStats['placeholders'] > 0 ? 'warning' : 'neutral',
+            ],
+        ];
+
+        $pearlTiles = [
+            [
+                'label' => 'Drafts',
+                'count' => $pearlStats['drafts'],
+                'url' => route('content.pearls.index', ['status' => 'draft']).'#pearl-results',
+                'tone' => 'neutral',
+            ],
+            [
+                'label' => 'In review',
+                'count' => $pearlStats['in_review'],
+                'url' => route('content.pearls.index', ['status' => 'in_review']).'#pearl-results',
+                'tone' => $pearlStats['in_review'] > 0 ? 'warning' : 'neutral',
+            ],
+            [
+                'label' => 'Published',
+                'count' => $pearlStats['published'],
+                'url' => route('content.pearls.index', ['status' => 'published']).'#pearl-results',
+                'tone' => 'neutral',
+            ],
+        ];
     @endphp
 
 <div class="admin-surface py-6 sm:pb-8">
     <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <x-admin.flash />
 
-        <section aria-labelledby="admin-overview-heading" class="space-y-3">
+        <section aria-labelledby="admin-overview-heading" class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="admin-overview-heading" class="font-display text-xl font-extrabold text-ink">
                     Overview
@@ -71,21 +194,35 @@
             @if ($attention !== [])
                 <section aria-labelledby="admin-attention-heading"
                     class="overflow-hidden rounded-2xl border border-warning-strong/40 bg-surface">
-                    <h3 id="admin-attention-heading" class="bg-warning-tint px-4 py-3 font-bold text-warning-ink">
-                        Needs attention
-                    </h3>
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-warning-strong/20 bg-warning-tint px-4 py-3">
+                        <h3 id="admin-attention-heading" class="font-display text-sm font-extrabold text-warning-ink">
+                            Needs attention
+                        </h3>
+
+                        <span class="text-xs font-bold tabular-nums text-warning-ink">
+                            {{ count($attention) }} {{ str('queue')->plural(count($attention)) }}
+                        </span>
+                    </div>
 
                     <ul class="divide-y divide-line">
                         @foreach ($attention as $item)
                             <li>
                                 <a href="{{ $item['url'] }}"
-                                    class="rx-admin-attention-link flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
-                                    <span class="min-w-0 flex-1 break-words font-bold text-ink">
-                                        {{ $item['label'] }}
+                                    class="rx-admin-attention-link flex min-h-14 items-center gap-3 px-4 py-3 text-sm transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block break-words font-bold text-ink">
+                                            {{ $item['label'] }}
+                                        </span>
+                                        <span class="mt-0.5 block break-words text-xs text-ink-muted">
+                                            {{ $item['detail'] }}
+                                        </span>
                                     </span>
-                                    <span class="shrink-0 font-extrabold tabular-nums text-warning-ink">
+
+                                    <x-ui.badge :variant="$item['severity'] === 'danger' ? 'danger' : 'warning'"
+                                        class="shrink-0 tabular-nums">
                                         {{ number_format($item['count']) }}
-                                    </span>
+                                    </x-ui.badge>
+
                                     <x-admin.icon name="arrow" class="h-4 w-4 shrink-0 text-ink-muted" />
                                 </a>
                             </li>
@@ -95,24 +232,24 @@
             @endif
 
             <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                @foreach ([
-                    'Active students' => $accountStats['students'],
-                    'Active faculty' => $accountStats['faculty'],
-                    'Active cohorts' => $cohortStats['active'],
-                    'Unassigned accounts' => $withoutCohort,
-                ] as $label => $total)
-                    <div class="min-w-0 rounded-2xl border border-line bg-surface px-4 py-3 sm:px-5 sm:py-4">
-                        <dt class="text-sm font-medium text-ink-muted">{{ $label }}</dt>
-                        <dd class="mt-1 font-display text-2xl font-extrabold tabular-nums text-ink">
-                            {{ number_format($total) }}
+                @foreach ($overviewMetrics as $metric)
+                    <a href="{{ $metric['url'] }}"
+                        class="group block min-w-0 rounded-2xl border border-line bg-surface px-4 py-3 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-primary/40 hover:bg-surface-2/60 active:scale-[0.985] motion-reduce:transform-none sm:px-5 sm:py-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <dt class="text-sm font-medium text-ink-muted transition-colors duration-150 group-hover:text-ink">
+                                {{ $metric['label'] }}
+                            </dt>
+                            <x-admin.icon name="arrow" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted transition-colors duration-150 group-hover:text-primary-ink" />
+                        </div>
+
+                        <dd class="mt-1 font-display text-2xl font-extrabold tabular-nums {{ $metric['tone'] === 'warning' ? 'text-warning-ink' : 'text-ink' }}">
+                            {{ number_format($metric['total']) }}
                         </dd>
 
-                        @if ($label === 'Active cohorts' && $cohortStats['archived'] > 0)
-                            <dd class="mt-1 text-xs text-ink-muted">
-                                {{ number_format($cohortStats['archived']) }} archived
-                            </dd>
-                        @endif
-                    </div>
+                        <dd class="mt-1 text-xs text-ink-muted">
+                            {{ $metric['hint'] }}
+                        </dd>
+                    </a>
                 @endforeach
             </dl>
         </section>
@@ -151,7 +288,7 @@
                         @foreach ($formStats as $form => $stats)
                             <li class="py-3 last:pb-0">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <a href="{{ route('admin.questions.index', ['form' => $form]) }}"
+                                    <a href="{{ route('admin.questions.index', ['form' => $form]).'#question-results' }}"
                                         class="font-bold text-primary-ink underline-offset-4 hover:underline">
                                         {{ $stats['label'] }}
                                     </a>
@@ -191,9 +328,14 @@
                                 <p class="break-words text-sm font-bold text-ink">
                                     {{ str($log->action)->replace(['.', '_'], ' ')->headline() }}
                                 </p>
-                                <p class="mt-1 break-words text-xs text-ink-muted">
+                                <p class="mt-0.5 break-words text-xs text-ink-muted">
                                     {{ $log->actorDisplayName() }}
                                 </p>
+                                @if (filled($log->reason))
+                                    <p class="mt-1 line-clamp-1 break-words text-xs text-ink-muted">
+                                        {{ $log->reason }}
+                                    </p>
+                                @endif
                             </div>
 
                             <time datetime="{{ $log->created_at->toIso8601String() }}"
@@ -215,19 +357,21 @@
                     </x-ui.button>
                 </x-slot:actions>
 
-                <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                    @foreach ([
-                        'Locked' => 'locked',
-                        'Awaiting validation' => 'needing_review',
-                        'Validation issues' => 'validation_issues',
-                        'Placeholders' => 'placeholders',
-                    ] as $label => $key)
-                        <div class="min-w-0">
-                            <dt class="text-ink-muted">{{ $label }}</dt>
-                            <dd class="mt-1 font-display text-lg font-extrabold tabular-nums text-ink">
-                                {{ number_format($questionStats[$key]) }}
+                <dl class="grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-4">
+                    @foreach ($questionTiles as $tile)
+                        <a href="{{ $tile['url'] }}"
+                            class="group block min-w-0 rounded-xl border border-line bg-surface-2/50 px-3 py-2.5 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-primary/40 hover:bg-surface-2 active:scale-[0.98] motion-reduce:transform-none">
+                            <dt class="text-xs font-medium text-ink-muted transition-colors duration-150 group-hover:text-ink">
+                                {{ $tile['label'] }}
+                            </dt>
+                            <dd class="mt-1 font-display text-lg font-extrabold tabular-nums {{ match ($tile['tone']) {
+                                'danger' => 'text-danger-ink',
+                                'warning' => 'text-warning-ink',
+                                default => 'text-ink',
+                            } }}">
+                                {{ number_format($tile['count']) }}
                             </dd>
-                        </div>
+                        </a>
                     @endforeach
                 </dl>
             </x-admin.panel>
@@ -239,14 +383,17 @@
                     </x-ui.button>
                 </x-slot:actions>
 
-                <dl class="grid grid-cols-3 gap-3 text-sm">
-                    @foreach (['Drafts' => 'drafts', 'In review' => 'in_review', 'Published' => 'published'] as $label => $key)
-                        <div class="min-w-0">
-                            <dt class="text-ink-muted">{{ $label }}</dt>
-                            <dd class="mt-1 font-display text-lg font-extrabold tabular-nums text-ink">
-                                {{ number_format($pearlStats[$key]) }}
+                <dl class="grid grid-cols-3 gap-2.5 text-sm">
+                    @foreach ($pearlTiles as $tile)
+                        <a href="{{ $tile['url'] }}"
+                            class="group block min-w-0 rounded-xl border border-line bg-surface-2/50 px-3 py-2.5 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-primary/40 hover:bg-surface-2 active:scale-[0.98] motion-reduce:transform-none">
+                            <dt class="text-xs font-medium text-ink-muted transition-colors duration-150 group-hover:text-ink">
+                                {{ $tile['label'] }}
+                            </dt>
+                            <dd class="mt-1 font-display text-lg font-extrabold tabular-nums {{ $tile['tone'] === 'warning' ? 'text-warning-ink' : 'text-ink' }}">
+                                {{ number_format($tile['count']) }}
                             </dd>
-                        </div>
+                        </a>
                     @endforeach
                 </dl>
             </x-admin.panel>

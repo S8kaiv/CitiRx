@@ -13,6 +13,6 @@ class PreviewPracticeQuestionImportRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['csv' => ['required', 'file', 'extensions:csv', 'mimes:csv,txt', 'max:2048']];
+        return ['csv' => ['required', 'file', 'extensions:csv,xlsx', 'mimes:csv,txt,xlsx', 'max:2048']];
     }
 }

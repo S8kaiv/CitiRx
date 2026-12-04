@@ -5,6 +5,7 @@ window.Alpine = Alpine;
 
 const COMFORT_STORAGE_KEY = "citiRxComfort";
 const THEME_STORAGE_KEY = "citiRxTheme";
+const ADMIN_THEME_STORAGE_KEY = "citiRxAdminTheme";
 
 const validComfortModes = [
     "light",
@@ -111,6 +112,9 @@ Alpine.data(
             ? Math.max(1, parsedLevel)
             : 1;
 
+        const themeStorageKey =
+            surface === "admin" ? ADMIN_THEME_STORAGE_KEY : THEME_STORAGE_KEY;
+
         return {
             themes,
             surface,
@@ -149,6 +153,10 @@ Alpine.data(
                     return false;
                 }
 
+                if (this.surface === "admin") {
+                    return true;
+                }
+
                 if (this.surface !== "student") {
                     return (
                         theme.id ===
@@ -171,8 +179,8 @@ Alpine.data(
                 this.globalTheme = themeId;
                 updateBrandIcons(themeId, this.resolvedComfort);
 
-                if (this.surface === "student") {
-                    storeValue(THEME_STORAGE_KEY, themeId);
+                if (this.surface === "student" || this.surface === "admin") {
+                    storeValue(themeStorageKey, themeId);
                 }
 
                 return true;
@@ -241,7 +249,7 @@ Alpine.data(
 
             init() {
                 const storedTheme = readStoredValue(
-                    THEME_STORAGE_KEY,
+                    themeStorageKey,
                 );
 
                 if (this.isUnlocked(storedTheme)) {

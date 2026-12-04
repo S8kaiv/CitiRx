@@ -7,9 +7,11 @@ use App\Http\Requests\PreviewPracticeQuestionImportRequest;
 use App\Models\PracticeQuestionImport;
 use App\Models\TosDomain;
 use App\Services\PracticeQuestionImportService;
+use App\Services\PracticeQuestionWorkbookExporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PracticeQuestionImportController extends Controller
@@ -20,6 +22,23 @@ class PracticeQuestionImportController extends Controller
             'routePrefix' => $request->user()->role.'.practice-questions',
             'domains' => TosDomain::query()->with(['competencies' => fn ($query) => $query->orderBy('order_index')])->orderBy('domain_number')->get(),
         ]);
+    }
+
+    public function workbook(PracticeQuestionWorkbookExporter $exporter): BinaryFileResponse
+    {
+        $path = $exporter->createTempWorkbook();
+
+        return response()
+            ->download(
+                $path,
+                'practice-question-import-workbook.xlsx',
+                [
+                    'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Cache-Control' => 'no-store, private',
+                ],
+            )
+            ->deleteFileAfterSend(true);
     }
 
     public function template(): StreamedResponse

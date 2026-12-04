@@ -10,6 +10,8 @@ use App\Services\MicroPearlWorkflowService;
 use Database\Seeders\TosSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -493,4 +495,46 @@ it('rechecks lesson eligibility when records change after preview', function ():
         'expected_lock_version' => $import->lock_version, 'selected_rows' => [2],
     ])->assertSessionHasErrors('selected_rows');
     expect(MicroPearl::query()->count())->toBe(1);
+});
+
+it('previews and commits a direct xlsx workbook upload from the Lessons tab', function (): void {
+    $faculty = User::factory()->create(['role' => 'faculty']);
+    $row = pearlImportRow();
+
+    $tempPath = tempnam(sys_get_temp_dir(), 'pearl-xlsx-').'.xlsx';
+    $writer = new Writer;
+    $writer->openToFile($tempPath);
+    $writer->getCurrentSheet()->setName('Lessons');
+    $writer->addRow(Row::fromValues(MicroPearlImportService::HEADERS));
+    $writer->addRow(Row::fromValues(
+        array_map(fn (string $h): string => $row[$h] ?? '', MicroPearlImportService::HEADERS),
+    ));
+    $writer->addNewSheetAndMakeItCurrent()->setName('Faculty Guide');
+    $writer->addRow(Row::fromValues(['Guide', 'Ignored during import']));
+    $writer->close();
+
+    $upload = new UploadedFile(
+        $tempPath,
+        'micro-pearls.xlsx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        null,
+        true,
+    );
+
+    $this->actingAs($faculty)
+        ->post(route('content.pearls.imports.preview'), ['csv' => $upload])
+        ->assertSessionHasNoErrors();
+
+    @unlink($tempPath);
+
+    $import = MicroPearlImport::query()->sole();
+    expect($import->row_count)->toBe(1)
+        ->and($import->preview_rows[0]['errors'])->toBe([]);
+
+    $this->post(route('content.pearls.imports.commit', $import), [
+        'expected_lock_version' => $import->lock_version,
+        'selected_rows' => [2],
+    ])->assertSessionHasNoErrors();
+
+    expect(MicroPearl::query()->sole()->title)->toBe($row['title']);
 });

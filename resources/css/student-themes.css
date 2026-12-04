@@ -1,0 +1,631 @@
+/* ========================================================= */
+/* THEME ENVIRONMENTS & PARTICLE ANIMATIONS                  */
+/* ========================================================= */
+
+.theme-environment {
+    contain: paint;
+    background-color: #f8fafc;
+}
+
+.theme-particles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.theme-scene {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: hidden;
+}
+
+.theme-animations-paused .theme-scene,
+.theme-animations-paused .theme-scene * {
+    animation-play-state: paused !important;
+}
+
+/* 1. Standard (Quiet cool gradient) */
+body.theme-standard .theme-environment {
+    background: linear-gradient(145deg, #ffffff 0%, #f8fafc 55%, #f2f0ff 100%);
+}
+
+/* 2. Forest Grove (Canopy greens and drifting leaves) */
+body.theme-forest .theme-environment {
+    background: linear-gradient(155deg, #f0fdf4 0%, #dcfce7 52%, #bbf7d0 100%);
+}
+body.theme-forest .forest-scene {
+    display: block;
+    background:
+        linear-gradient(to top, rgba(20, 83, 45, 0.09), transparent 24%),
+        linear-gradient(
+            110deg,
+            rgba(20, 83, 45, 0.07),
+            transparent 42%,
+            rgba(21, 128, 61, 0.05)
+        );
+}
+.forest-tree {
+    position: absolute;
+    bottom: -2%;
+    left: var(--tree-left);
+    width: var(--tree-width);
+    height: var(--tree-height);
+    background: linear-gradient(100deg, #14532d 0%, #166534 52%, #064e3b 100%);
+    clip-path: polygon(
+        50% 0%,
+        64% 14%,
+        55% 13%,
+        77% 32%,
+        65% 31%,
+        91% 51%,
+        71% 49%,
+        100% 68%,
+        59% 64%,
+        59% 100%,
+        41% 100%,
+        41% 64%,
+        0% 68%,
+        29% 49%,
+        9% 51%,
+        35% 31%,
+        23% 32%,
+        45% 13%,
+        36% 14%
+    );
+    opacity: var(--tree-opacity, 0.16);
+}
+.forest-leaf {
+    position: absolute;
+    top: -12%;
+    left: var(--scene-left);
+    width: 20px;
+    height: 36px;
+    border-radius: 90% 0 90% 0;
+    background: linear-gradient(145deg, #86efac 0%, #22c55e 48%, #166534 100%);
+    box-shadow:
+        inset 2px 1px 3px rgba(240, 253, 244, 0.55),
+        0 2px 5px rgba(20, 83, 45, 0.13);
+    opacity: 0;
+    transform-origin: 50% 50%;
+    animation: leafFall var(--scene-duration, 24s) ease-in-out
+        var(--scene-delay, 0s) infinite;
+}
+.forest-leaf::after {
+    position: absolute;
+    top: 4px;
+    left: 9px;
+    width: 1px;
+    height: 27px;
+    background: rgba(240, 253, 244, 0.7);
+    content: "";
+    transform: rotate(-32deg);
+}
+
+/* 3. Sakura Romance (Rose & Falling Petals) */
+body.theme-sakura .theme-environment {
+    background: linear-gradient(to bottom, #fff1f2, #ffe4e6);
+}
+body.theme-sakura .sakura-scene {
+    display: block;
+}
+.sakura-petal {
+    display: none;
+}
+body.theme-sakura .sakura-petal {
+    display: block;
+}
+.sakura-petal {
+    position: absolute;
+    top: -8%;
+    left: var(--petal-left);
+    width: 18px;
+    height: 24px;
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.96),
+        rgba(244, 63, 94, 0.78)
+    );
+    clip-path: polygon(
+        50% 0%,
+        68% 9%,
+        89% 27%,
+        100% 49%,
+        94% 71%,
+        78% 89%,
+        59% 100%,
+        41% 100%,
+        22% 89%,
+        6% 71%,
+        0% 49%,
+        11% 27%,
+        32% 9%
+    );
+    filter: drop-shadow(0 1px 2px rgba(190, 18, 60, 0.2));
+    animation: sakuraDrift var(--petal-duration, 20s) linear
+        var(--petal-delay, 0s) infinite;
+}
+@keyframes sakuraDrift {
+    0% {
+        transform: translate3d(0, -8vh, 0) rotate(0deg) scale(0.8);
+        opacity: 0;
+    }
+    12% {
+        opacity: 0.82;
+    }
+    78% {
+        opacity: 0.7;
+    }
+    100% {
+        transform: translate3d(var(--petal-drift, 7vw), 110vh, 0) rotate(620deg)
+            scale(0.65);
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.theme-sakura .sakura-petal {
+        top: var(--petal-top, 35%);
+        animation: none;
+        opacity: 0.48;
+    }
+}
+
+/* 4. Midnight Slate (Dark Navy & Stars) */
+/*
+ * Midnight Slate in Light comfort:
+ * retain the slate atmosphere without becoming a second dark-mode switch.
+ */
+body.theme-midnight .theme-environment {
+    background:
+        radial-gradient(
+            ellipse at 72% 22%,
+            rgb(99 102 241 / 0.12),
+            transparent 38%
+        ),
+        radial-gradient(
+            ellipse at 15% 82%,
+            rgb(14 116 144 / 0.1),
+            transparent 40%
+        ),
+        linear-gradient(
+            145deg,
+            #f8fafc 0%,
+            #eef2f7 56%,
+            #e2e8f0 100%
+        );
+}
+
+body.theme-midnight .galaxy-scene {
+    display: block;
+    opacity: 0.2;
+    background-image:
+
+        radial-gradient(
+            1px 1px at 13% 18%,
+            rgba(255, 255, 255, 0.75) 98%,
+            transparent
+        ),
+        radial-gradient(
+            1px 1px at 79% 30%,
+            rgba(196, 181, 253, 0.75) 98%,
+            transparent
+        ),
+        radial-gradient(
+            1.5px 1.5px at 52% 73%,
+            rgba(255, 255, 255, 0.65) 98%,
+            transparent
+        ),
+        radial-gradient(
+            1px 1px at 91% 82%,
+            rgba(125, 211, 252, 0.7) 98%,
+            transparent
+        );
+    background-size:
+        390px 330px,
+        470px 410px,
+        520px 440px,
+        340px 380px;
+    animation: starDrift 80s linear infinite;
+}
+.galaxy-rock {
+    position: absolute;
+    top: var(--scene-top);
+    left: var(--scene-left);
+    width: var(--rock-size);
+    aspect-ratio: 1;
+    border: 1px solid rgba(226, 232, 240, 0.32);
+    background: linear-gradient(145deg, #64748b 0%, #334155 48%, #1e293b 100%);
+    clip-path: polygon(
+        48% 0%,
+        72% 8%,
+        91% 27%,
+        100% 53%,
+        87% 77%,
+        68% 96%,
+        39% 100%,
+        14% 85%,
+        0% 59%,
+        8% 31%,
+        27% 10%
+    );
+    filter: drop-shadow(0 8px 18px rgba(2, 6, 23, 0.35));
+    opacity: 0.72;
+    animation: rockFloat 19s ease-in-out var(--scene-delay, 0s) infinite
+        alternate;
+}
+.galaxy-rock::before,
+.galaxy-rock::after {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle at 35% 30%,
+        #0f172a,
+        #475569 72%,
+        rgba(148, 163, 184, 0.2)
+    );
+    box-shadow:
+        inset 2px 2px 4px rgba(2, 6, 23, 0.45),
+        1px 1px 2px rgba(203, 213, 225, 0.2);
+    content: "";
+}
+.galaxy-rock::before {
+    top: 27%;
+    left: 23%;
+    width: 24%;
+    aspect-ratio: 1;
+}
+.galaxy-rock::after {
+    right: 19%;
+    bottom: 22%;
+    width: 14%;
+    aspect-ratio: 1;
+}
+
+/* 5. Ocean Abyss (Clear water, currents, and swimming fish) */
+body.theme-ocean .theme-environment {
+    background: linear-gradient(160deg, #e0f2fe 0%, #bae6fd 48%, #7dd3fc 100%);
+}
+body.theme-ocean .ocean-scene {
+    display: block;
+    background-image:
+        linear-gradient(
+            168deg,
+            transparent 32%,
+            rgba(255, 255, 255, 0.16) 33%,
+            transparent 34%
+        ),
+        linear-gradient(
+            12deg,
+            transparent 64%,
+            rgba(14, 116, 144, 0.08) 65%,
+            transparent 66%
+        );
+    background-size:
+        100% 310px,
+        100% 420px;
+    animation: currentDrift 24s ease-in-out infinite alternate;
+}
+.ocean-fish {
+    position: absolute;
+    top: var(--fish-top);
+    left: var(--fish-left, 0%);
+    width: 54px;
+    height: 29px;
+    border-radius: 54% 48% 48% 54%;
+    background: linear-gradient(145deg, #fef3c7 0%, #38bdf8 48%, #0369a1 100%);
+    box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.65),
+        0 4px 10px rgba(3, 105, 161, 0.12);
+    opacity: 0;
+    transform: scale(var(--fish-scale, 1));
+    animation: fishSwim var(--fish-duration, 36s) linear var(--fish-delay, 0s)
+        infinite;
+}
+.ocean-fish::before {
+    position: absolute;
+    z-index: -1;
+    top: 5px;
+    left: -12px;
+    width: 20px;
+    height: 19px;
+    background: #0e7490;
+    clip-path: polygon(100% 50%, 0 0, 8% 50%, 0 100%);
+    content: "";
+}
+.ocean-fish::after {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    width: 4px;
+    height: 4px;
+    border: 1px solid #0c4a6e;
+    border-radius: 50%;
+    background: #f8fafc;
+    content: "";
+}
+.ocean-fish-reverse {
+    animation-name: fishSwimReverse;
+}
+
+/* 6. Solar Gold (Golden-hour rays and a few rising embers) */
+body.theme-solar .theme-environment {
+    background: linear-gradient(145deg, #fffdf5 0%, #fef3c7 48%, #fde68a 100%);
+}
+body.theme-solar .solar-scene {
+    display: block;
+}
+.solar-ray {
+    position: absolute;
+    top: -42%;
+    left: var(--ray-left);
+    width: clamp(28px, 5vw, 72px);
+    height: 185%;
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.36),
+        rgba(245, 158, 11, 0.02) 72%,
+        transparent
+    );
+    opacity: 0.6;
+    transform: rotate(24deg);
+    animation: raySweep 18s ease-in-out var(--ray-delay, 0s) infinite alternate;
+}
+.golden-ember {
+    position: absolute;
+    top: 108%;
+    left: var(--scene-left);
+    width: 8px;
+    height: 14px;
+    border-radius: 90% 0 90% 0;
+    background: linear-gradient(145deg, #fff7cc, #f59e0b 70%, #b45309);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.48);
+    opacity: 0;
+    animation: emberFloat var(--scene-duration, 20s) ease-in
+        var(--scene-delay, 0s) infinite;
+}
+
+/* Environment Keyframes */
+@keyframes leafFall {
+    0% {
+        transform: translate3d(0, -12vh, 0) rotate(-35deg)
+            scale(var(--leaf-scale, 0.8));
+        opacity: 0;
+    }
+    12% {
+        opacity: 0.72;
+    }
+    52% {
+        transform: translate3d(var(--scene-drift), 48vh, 0) rotate(150deg)
+            scale(var(--leaf-scale, 0.8));
+    }
+    100% {
+        transform: translate3d(calc(0px - var(--scene-drift)), 112vh, 0)
+            rotate(330deg) scale(0.55);
+        opacity: 0;
+    }
+}
+@keyframes rockFloat {
+    from {
+        transform: translate3d(-5px, -9px, 0) rotate(-5deg);
+    }
+    to {
+        transform: translate3d(8px, 12px, 0) rotate(7deg);
+    }
+}
+@keyframes starDrift {
+    from {
+        background-position:
+            0 0,
+            0 0,
+            0 0,
+            0 0;
+    }
+    to {
+        background-position:
+            -90px 70px,
+            120px -60px,
+            -65px -80px,
+            75px 95px;
+    }
+}
+@keyframes fishSwim {
+    0% {
+        transform: translate3d(-90px, 0, 0) scale(var(--fish-scale, 1));
+        opacity: 0;
+    }
+    12% {
+        opacity: 0.72;
+    }
+    88% {
+        opacity: 0.72;
+    }
+    100% {
+        transform: translate3d(calc(100vw + 100px), var(--fish-rise, 0), 0)
+            scale(var(--fish-scale, 1));
+        opacity: 0;
+    }
+}
+@keyframes fishSwimReverse {
+    0% {
+        transform: translate3d(calc(100vw + 100px), 0, 0) scaleX(-1)
+            scale(var(--fish-scale, 1));
+        opacity: 0;
+    }
+    12% {
+        opacity: 0.62;
+    }
+    88% {
+        opacity: 0.62;
+    }
+    100% {
+        transform: translate3d(-90px, var(--fish-rise, 0), 0) scaleX(-1)
+            scale(var(--fish-scale, 1));
+        opacity: 0;
+    }
+}
+@keyframes currentDrift {
+    from {
+        background-position:
+            0 0,
+            0 0;
+    }
+    to {
+        background-position:
+            70px 30px,
+            -55px -25px;
+    }
+}
+@keyframes raySweep {
+    from {
+        opacity: 0.22;
+        transform: translateX(-10px) rotate(24deg);
+    }
+    to {
+        opacity: 0.58;
+        transform: translateX(18px) rotate(24deg);
+    }
+}
+@keyframes emberFloat {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(-35deg);
+        opacity: 0;
+    }
+    12% {
+        opacity: 0.8;
+    }
+    100% {
+        transform: translate3d(var(--scene-drift), -125vh, 0) rotate(320deg);
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .forest-leaf,
+    .sakura-petal,
+    .galaxy-rock,
+    .ocean-fish,
+    .solar-ray,
+    .golden-ember,
+    body.theme-midnight .galaxy-scene,
+    body.theme-ocean .ocean-scene {
+        animation: none;
+    }
+
+    .forest-leaf,
+    .sakura-petal,
+    .galaxy-rock,
+    .ocean-fish,
+    .golden-ember {
+        opacity: 0.55;
+    }
+
+    .forest-leaf {
+        top: var(--scene-top);
+        transform: rotate(-35deg) scale(var(--leaf-scale, 0.8));
+    }
+
+    .ocean-fish {
+        transform: scale(var(--fish-scale, 1));
+    }
+
+    .ocean-fish-reverse {
+        transform: scaleX(-1) scale(var(--fish-scale, 1));
+    }
+
+    .golden-ember {
+        top: var(--scene-top);
+    }
+}
+
+:root {
+    --auth-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.auth-screen {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.auth-screen :is(a, button, [role="button"]) {
+    touch-action: manipulation;
+}
+
+.auth-screen a:active {
+    opacity: 0.75;
+}
+
+@keyframes auth-notice-in {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.auth-screen :is([role="status"], [role="alert"]) {
+    animation: auth-notice-in 220ms var(--auth-ease-out);
+}
+
+@keyframes capsule-float {
+    0%,
+    100% {
+        transform: translateY(0) rotate(var(--r));
+    }
+
+    50% {
+        transform: translateY(-14px) rotate(calc(var(--r) + 6deg));
+    }
+}
+
+.auth-screen .capsule {
+    background: linear-gradient(
+        90deg,
+        var(--capsule-start) 50%,
+        #ffffff 50%
+    );
+    box-shadow: 0 10px 25px rgb(15 23 42 / 0.18);
+    animation: capsule-float 8s ease-in-out infinite;
+}
+
+.auth-screen .capsule:nth-child(2) {
+    animation-delay: -2s;
+    animation-duration: 10s;
+}
+
+.auth-screen .capsule:nth-child(3) {
+    animation-delay: -4s;
+    animation-duration: 9s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-screen .capsule {
+        animation: none;
+    }
+
+    .auth-screen :is([role="status"], [role="alert"]) {
+        animation: none;
+    }
+
+    .btn-press {
+        transition-duration: 0ms;
+    }
+
+    .btn-press:active {
+        transform: none;
+    }
+}
+
+@media print {
+    .auth-screen *,
+    .auth-screen *::before,
+    .auth-screen *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+

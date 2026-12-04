@@ -10,6 +10,8 @@ use App\Services\PracticeService;
 use Database\Seeders\TosSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function (): void {
@@ -70,7 +72,7 @@ it('limits every practice CSV endpoint to the Admin and Dean', function (string 
 it('lets either staff role download the template and preview then import only selected questions once', function (string $role): void {
     $owner = User::factory()->create(['role' => $role]);
     $prefix = $role.'.practice-questions';
-    $this->actingAs($owner)->get(route($prefix.'.index'))->assertOk()->assertSeeText('Import practice CSV');
+    $this->actingAs($owner)->get(route($prefix.'.index'))->assertOk()->assertSeeText('Import Excel / CSV');
     $this->get(route($prefix.'.imports.create'))->assertOk()->assertSeeText('Competency reference');
     $this->get(route($prefix.'.imports.template'))->assertOk()->assertDownload('practice-question-import-template.csv')
         ->assertStreamedContent("\xEF\xBB\xBF".implode(',', PracticeQuestionImportService::HEADERS)."\n");
@@ -225,4 +227,50 @@ it('also enforces staff role and row selection rules in the import service', fun
     expect(fn () => $service->preview($faculty, practiceImportFile([practiceImportRow()])))->toThrow(HttpException::class);
     expect(fn () => $service->commit($faculty, $import, [2]))->toThrow(HttpException::class);
     expect(Question::query()->count())->toBe(0);
+});
+
+it('downloads an xlsx workbook and imports questions directly from an xlsx file', function (): void {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $download = $this->actingAs($admin)
+        ->get(route('admin.practice-questions.imports.workbook'))
+        ->assertOk();
+
+    expect($download->headers->get('content-type'))
+        ->toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    @unlink($download->getFile()->getPathname());
+
+    $row = practiceImportRow();
+    $tempPath = tempnam(sys_get_temp_dir(), 'practice-xlsx-').'.xlsx';
+    $writer = new Writer;
+    $writer->openToFile($tempPath);
+    $writer->getCurrentSheet()->setName('Questions');
+    $writer->addRow(Row::fromValues(PracticeQuestionImportService::HEADERS));
+    $writer->addRow(Row::fromValues(array_values($row)));
+    $writer->addNewSheetAndMakeItCurrent()->setName('Quick Guide');
+    $writer->addRow(Row::fromValues(['Ignored tab']));
+    $writer->close();
+
+    $upload = new UploadedFile(
+        $tempPath,
+        'practice.xlsx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        null,
+        true,
+    );
+
+    $this->post(route('admin.practice-questions.imports.preview'), ['csv' => $upload])
+        ->assertSessionHasNoErrors();
+
+    @unlink($tempPath);
+
+    $import = PracticeQuestionImport::query()->sole();
+    expect($import->row_count)->toBe(1)
+        ->and($import->preview_rows[0]['errors'])->toBe([]);
+
+    $this->post(route('admin.practice-questions.imports.commit', $import), ['selected_rows' => [2]])
+        ->assertRedirect(route('admin.practice-questions.index'))
+        ->assertSessionHasNoErrors();
+
+    expect(Question::query()->sole()->question_text)->toBe($row['question_text']);
 });

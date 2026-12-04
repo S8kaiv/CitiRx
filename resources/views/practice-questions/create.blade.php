@@ -10,7 +10,7 @@
             @endif
 
             <x-ui.button variant="ghost" :href="route($routePrefix.'.index')">Practice Questions</x-ui.button>
-            <x-ui.button variant="secondary" :href="route($routePrefix.'.imports.create')">Import practice CSV</x-ui.button>
+            <x-ui.button variant="secondary" :href="route($routePrefix.'.imports.create')">Import Excel / CSV</x-ui.button>
         </nav>
 
         <x-ui.alert>
