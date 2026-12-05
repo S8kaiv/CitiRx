@@ -49,7 +49,7 @@
     }
 @endphp
 
-<x-app-layout :surface="$isAdmin ? 'admin' : 'default'">
+<x-app-layout>
     <x-slot name="header">
         @if ($isAdmin)
             <x-admin.page-header title="Practice Questions">

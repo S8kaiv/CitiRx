@@ -22,16 +22,32 @@ class ResearchFormReviewController extends Controller
 
     public function index(): View
     {
+        $forms = [Question::FORM_PRE_TEST_A, Question::FORM_POST_TEST_B];
+
+        $all = ResearchFormVersion::query()
+            ->whereIn('research_form', $forms)
+            ->withCount(['questions' => fn ($query) => $query->where('is_active', true)])
+            ->orderByDesc('version_number')
+            ->get();
+
+        $queue = $all->whereIn('status', [
+            ResearchFormVersion::STATUS_IN_REVIEW,
+            ResearchFormVersion::STATUS_VALIDATED,
+        ])->values();
+
+        $liveForms = collect($forms)->mapWithKeys(fn (string $form) => [
+            $form => $all->first(fn (ResearchFormVersion $v) => $v->research_form === $form && $v->is_active)
+                ?? $all->first(fn (ResearchFormVersion $v) => $v->research_form === $form && $v->status === ResearchFormVersion::STATUS_PUBLISHED),
+        ]);
+
+        $draftForms = collect($forms)->mapWithKeys(fn (string $form) => [
+            $form => $all->first(fn (ResearchFormVersion $v) => $v->research_form === $form && $v->status === ResearchFormVersion::STATUS_DRAFT),
+        ]);
+
         return view('dean.research-forms.index', [
-            'versions' => ResearchFormVersion::query()
-                ->whereIn('research_form', [Question::FORM_PRE_TEST_A, Question::FORM_POST_TEST_B])
-                ->whereIn('status', [
-                    ResearchFormVersion::STATUS_IN_REVIEW,
-                    ResearchFormVersion::STATUS_VALIDATED,
-                ])
-                ->withCount(['questions' => fn ($query) => $query->where('is_active', true)])
-                ->orderByDesc('version_number')
-                ->get(),
+            'versions' => $queue,
+            'liveForms' => $liveForms,
+            'draftForms' => $draftForms,
         ]);
     }
 

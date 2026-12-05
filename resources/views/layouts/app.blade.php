@@ -364,11 +364,25 @@
                         @endif
 
                         @if ($authUser?->role === 'dean')
+                            @php
+                                $deanOpenInterventions = \App\Models\FacultyIntervention::query()->where('is_completed', false)->count();
+                                $deanPendingNames = \App\Models\StudentNameRequest::query()->where('status', 'pending')->count();
+                                $deanPendingReviews = \App\Models\ResearchFormVersion::query()->where('status', \App\Models\ResearchFormVersion::STATUS_IN_REVIEW)->count();
+                            @endphp
+
                             <x-admin.nav-link
                                 :href="route('dean.dashboard')"
                                 label="Dashboard"
                                 icon="dashboard"
-                                :active="request()->routeIs('dean.students.*') || (request()->routeIs('dean.dashboard') && request()->query('view') !== 'interventions')"
+                                :active="request()->routeIs('dean.dashboard')"
+                            />
+
+                            <x-admin.nav-link
+                                :href="route('dean.students.index')"
+                                label="Students"
+                                icon="users"
+                                :badge="$deanPendingNames"
+                                :active="request()->routeIs('dean.students.*', 'dean.names.*')"
                             />
 
                             <x-admin.nav-link
@@ -383,17 +397,11 @@
                             </div>
 
                             <x-admin.nav-link
-                                :href="route('dean.dashboard', ['view' => 'interventions'])"
+                                :href="route('dean.interventions.index')"
                                 label="Interventions"
                                 icon="participants"
-                                :active="request()->routeIs('dean.dashboard') && request()->query('view') === 'interventions'"
-                            />
-
-                            <x-admin.nav-link
-                                :href="route('dean.names.index')"
-                                label="Name requests"
-                                icon="users"
-                                :active="request()->routeIs('dean.names.*')"
+                                :badge="$deanOpenInterventions"
+                                :active="request()->routeIs('dean.interventions.*')"
                             />
 
                             <x-admin.nav-link
@@ -418,6 +426,7 @@
                                 :href="route('dean.research-forms.index')"
                                 label="Research reviews"
                                 icon="forms"
+                                :badge="$deanPendingReviews"
                                 :active="request()->routeIs('dean.research-forms.*')"
                             />
 
@@ -683,10 +692,10 @@
                         :active="request()->routeIs('dean.cohorts.*')"
                     />
                     <x-admin.mobile-link
-                        :href="route('dean.dashboard', ['view' => 'interventions'])"
+                        :href="route('dean.dashboard.index')
                         label="Support"
                         icon="participants"
-                        :active="request()->routeIs('dean.dashboard') && request()->query('view') === 'interventions'"
+                        :active="request()->routeIs('dean.interventions.*')"
                     />
                     <x-admin.mobile-link :href="route('dean.names.index')" label="Names" icon="users" :active="request()->routeIs('dean.names.*')" />
                     <x-admin.mobile-link :href="route('research-editor.index')" label="Editor" icon="questions" :active="request()->routeIs('research-editor.*')" />

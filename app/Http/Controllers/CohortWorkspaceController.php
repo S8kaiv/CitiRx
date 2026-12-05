@@ -105,11 +105,17 @@ class CohortWorkspaceController extends Controller
             ->orderBy('cohort_name');
 
         return view('cohorts.index', [
-            'cohorts' => $query->paginate(15)->withQueryString(),
+            'cohorts' => $query->paginate(6)->withQueryString(),
             'routePrefix' => 'dean.cohorts',
             'search' => $search,
             'statusFilter' => $status,
             'facultyHub' => null,
+            'deanSummary' => [
+                'active_cohorts' => Cohort::query()->whereNull('archived_at')->count(),
+                'archived_cohorts' => Cohort::query()->whereNotNull('archived_at')->count(),
+                'assigned_students' => User::query()->where('role', 'student')->whereNotNull('cohort_id')->count(),
+                'unassigned_students' => User::query()->where('role', 'student')->whereNull('cohort_id')->count(),
+            ],
         ]);
     }
 
