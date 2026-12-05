@@ -15,8 +15,21 @@
         </div>
     @endif
 
-    {{-- Recipient Address Card --}}
+    {{-- Recipient Address Card (auto-redirects once verified on any device) --}}
     <div
+        x-data
+        x-init="
+            const timer = setInterval(async () => {
+                if (document.hidden) return;
+                try {
+                    const res = await fetch('{{ route('verification.notice') }}', { credentials: 'same-origin' });
+                    if (res.redirected && !res.url.includes('/verify-email')) {
+                        clearInterval(timer);
+                        window.location.href = res.url;
+                    }
+                } catch {}
+            }, 5000);
+        "
         class="mb-5 flex items-center gap-3.5 rounded-2xl border-2 px-4 py-3.5"
         style="border-color: var(--auth-line); background: var(--auth-surface);"
     >
