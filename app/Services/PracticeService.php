@@ -1168,8 +1168,8 @@ class PracticeService
      *
      * T_min =
      * max(
-     *     5 seconds,
-     *     visible word count / 250 WPM × 60
+     *     3 seconds,
+     *     visible word count / 350 WPM x 60
      * )
      *
      * Includes question stem AND answer choices.
