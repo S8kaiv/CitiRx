@@ -93,41 +93,45 @@ test('unverified users cannot access verified routes', function () {
         );
 });
 
-test('only an admin can verify a student email in CitiRx', function (): void {
+test('students can verify by email link and admins can manually verify as a fallback', function (): void {
     $student = User::factory()->unverified()->create(['role' => 'student']);
+    $manualStudent = User::factory()->unverified()->create(['role' => 'student']);
     $admin = User::factory()->create(['role' => 'admin']);
     $dean = User::factory()->create(['role' => 'dean']);
 
-    $verify = route('admin.users.verify-email', ['userId' => $student->user_id]);
-    $payload = [
-        'reviewed_email' => $student->email,
-        'reason' => 'Confirmed in person against the school directory.',
-    ];
-
-    $oldLink = URL::temporarySignedRoute('verification.verify', now()->addMinutes(10), [
+    $link = URL::temporarySignedRoute('verification.verify', now()->addMinutes(10), [
         'id' => $student->getKey(),
         'hash' => sha1($student->getEmailForVerification()),
     ]);
 
     $this->actingAs($student)
-        ->get($oldLink)
-        ->assertRedirect(route('verification.notice'));
+        ->get(route('verification.notice'))
+        ->assertSee('Check your inbox')
+        ->assertSee('Resend verification email');
 
-    $this->post(route('verification.send'))->assertRedirect(route('verification.notice'));
-    $this->get(route('verification.notice'))
-        ->assertSee('Email verification pending')
-        ->assertDontSee('Resend verification email');
+    $this->post(route('verification.send'))
+        ->assertSessionHas('status', 'verification-link-sent');
+
+    $this->get($link)
+        ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+    expect($student->fresh()->hasVerifiedEmail())->toBeTrue();
+
+    $verify = route('admin.users.verify-email', ['userId' => $manualStudent->user_id]);
+    $payload = [
+        'reviewed_email' => $manualStudent->email,
+        'reason' => 'Confirmed in person against the school directory.',
+    ];
 
     $this->actingAs($dean)->post($verify, $payload)->assertForbidden();
-    expect($student->fresh()->hasVerifiedEmail())->toBeFalse();
+    expect($manualStudent->fresh()->hasVerifiedEmail())->toBeFalse();
 
     $this->actingAs($admin)->post($verify, [
         ...$payload,
         'reviewed_email' => 'old-address@example.com',
     ])->assertSessionHas('error');
 
-    expect($student->fresh()->hasVerifiedEmail())->toBeFalse();
+    expect($manualStudent->fresh()->hasVerifiedEmail())->toBeFalse();
 
     $this->post($verify, $payload)->assertSessionHas('status', 'Student email verified.');
-    expect($student->fresh()->hasVerifiedEmail())->toBeTrue();
+    expect($manualStudent->fresh()->hasVerifiedEmail())->toBeTrue();
 });

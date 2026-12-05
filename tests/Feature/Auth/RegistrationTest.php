@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 
@@ -14,7 +15,7 @@ test('registration screen can be rendered', function () {
         ->assertOk();
 });
 
-test('new students register without receiving a verification email', function () {
+test('new students receive a verification email upon registration', function () {
     Notification::fake();
 
     $response = $this->post(route('register'), [
@@ -34,7 +35,7 @@ test('new students register without receiving a verification email', function ()
     expect($user->email_verified_at)->toBeNull();
     $response->assertRedirect(route('verification.notice'));
 
-    Notification::assertNothingSent();
+    Notification::assertSentTo($user, VerifyEmail::class);
 });
 
 test('registration form uses the required name fields', function () {

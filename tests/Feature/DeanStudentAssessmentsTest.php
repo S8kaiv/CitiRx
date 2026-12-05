@@ -53,7 +53,7 @@ it('shows the dean recorded exam scores and distinguishes incomplete submissions
         }
     }
 
-    $this->actingAs($dean)->get(route('dean.dashboard'))->assertOk()
+    $this->actingAs($dean)->get(route('dean.students.index', ['view' => 'students']))->assertOk()
         ->assertSeeText('54/60')->assertSeeText('Submitted incomplete')
         ->assertSeeText('50.00%')->assertSeeText('1 of 2 answered')
         ->assertSeeText('Timed out')->assertSeeText('2/2')

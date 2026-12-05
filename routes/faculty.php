@@ -50,6 +50,8 @@ Route::middleware(['auth', 'verified', 'dean'])
         Route::get('/cohorts/{cohort}', [CohortWorkspaceController::class, 'show'])->whereUuid('cohort')->name('cohorts.show');
 
         Route::get('/', [WorkspaceController::class, 'index'])->name('dashboard');
+        Route::get('/students', [WorkspaceController::class, 'students'])->name('students.index');
+        Route::get('/interventions', [WorkspaceController::class, 'interventions'])->name('interventions.index');
         Route::get('/students/{student}', [WorkspaceController::class, 'student'])->whereUuid('student')->name('students.show');
         Route::patch('/students/{student}/name', [WorkspaceController::class, 'updateName'])->whereUuid('student')->name('students.name');
         Route::post('/students/{student}/diagnostic-makeup', DiagnosticMakeupController::class)

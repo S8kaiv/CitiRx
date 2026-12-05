@@ -58,7 +58,7 @@ it('gives the dean a dedicated workspace without administrator account permissio
     $dean = managementUser('dean');
     $student = managementUser();
     $this->actingAs($dean)->get(route('dashboard'))->assertRedirect(route('dean.dashboard'));
-    $this->get(route('dean.dashboard'))->assertOk()->assertSeeText('Dean workspace');
+    $this->get(route('dean.dashboard'))->assertOk()->assertSeeText('Dean Workspace');
     $this->get(route('admin.users.index'))->assertForbidden();
     $this->get(route('admin.cohorts.index'))->assertForbidden();
     $this->put(route('admin.users.update', ['userId' => $student->user_id]), [

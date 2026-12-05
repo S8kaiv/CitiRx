@@ -446,86 +446,251 @@
                 </x-ui.card>
             @endif
         @else
-            {{-- Dean multi-cohort workspace --}}
-            <x-ui.card :padded="false" class="overflow-hidden">
-                <div class="border-b border-line p-4 sm:p-6">
-                    <form
-                        method="GET"
-                        action="{{ route('dean.cohorts.index') }}"
-                        class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
-                    >
-                        <div class="flex flex-wrap items-center gap-2">
-                            @php
-                                $tabs = ['all' => 'All cohorts', 'active' => 'Active', 'archived' => 'Archived'];
-                            @endphp
-                            @foreach ($tabs as $key => $label)
-                                <a
-                                    href="{{ route('dean.cohorts.index', array_filter([
-                                        'search' => $searchTerm !== '' ? $searchTerm : null,
-                                        'status' => $key !== 'all' ? $key : null,
-                                    ])) }}"
-                                    class="inline-flex min-h-[44px] items-center rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none {{ $statusTab === $key
-                                        ? 'border-primary-strong bg-primary-tint text-primary-ink'
-                                        : 'border-line bg-surface text-ink-muted hover:text-ink' }}"
-                                >
-                                    {{ $label }}
-                                </a>
-                            @endforeach
-                        </div>
+            {{-- Dean Cohorts Hub --}}
+            @php
+                $summary = $deanSummary ?? [
+                    'active_cohorts' => 0,
+                    'archived_cohorts' => 0,
+                    'assigned_students' => 0,
+                    'unassigned_students' => 0,
+                ];
+                $totalCohortsCount = $summary['active_cohorts'] + $summary['archived_cohorts'];
+                $hasDeanFilter = $searchTerm !== '' || $statusTab !== 'all';
+            @endphp
 
-                        <div class="flex items-center gap-2">
-                            @if ($statusTab !== 'all')
-                                <input type="hidden" name="status" value="{{ $statusTab }}">
-                            @endif
-                            <label for="cohort-search" class="sr-only">Search cohorts</label>
-                            <input
-                                id="cohort-search"
-                                type="search"
-                                name="search"
-                                value="{{ $searchTerm }}"
-                                placeholder="Search cohort or academic year..."
-                                class="w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted sm:w-64"
-                            />
-                            <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
-                        </div>
-                    </form>
+            {{-- 1. Executive Cohort Pulse Strip --}}
+            <section aria-label="Cohort summary" class="grid gap-3 sm:grid-cols-3 sm:gap-4">
+                <div class="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+                    <p class="text-xs font-bold text-ink-muted">Active Cohorts</p>
+                    <p class="mt-2 font-display text-2xl font-extrabold tabular-nums text-ink sm:text-3xl">
+                        {{ number_format($summary['active_cohorts']) }}
+                    </p>
+                    <p class="mt-1 text-xs text-ink-muted">
+                        {{ number_format($summary['archived_cohorts']) }} archived
+                    </p>
                 </div>
 
-                <ul class="divide-y divide-line">
-                    @forelse ($cohorts as $cohort)
-                        <li class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                            <div class="min-w-0 space-y-1.5">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <h2 class="break-words text-lg font-bold text-ink">{{ $cohort->cohort_name }}</h2>
-                                    <x-ui.badge :variant="$cohort->archived_at ? 'neutral' : 'success'">
-                                        {{ $cohort->archived_at ? 'Archived' : 'Active' }}
-                                    </x-ui.badge>
-                                </div>
-                                <p class="text-sm text-ink-muted">
-                                    AY {{ $cohort->academic_year }}
-                                    · {{ number_format($cohort->students_count) }} students
-                                    · {{ number_format($cohort->faculty_count) }} faculty
-                                </p>
-                            </div>
-                            <x-ui.button
-                                variant="secondary"
-                                :href="route($routePrefix.'.show', $cohort)"
-                                :aria-label="'View cohort '.$cohort->cohort_name"
-                                class="shrink-0"
+                <div class="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+                    <p class="text-xs font-bold text-ink-muted">Assigned Students</p>
+                    <p class="mt-2 font-display text-2xl font-extrabold tabular-nums text-ink sm:text-3xl">
+                        {{ number_format($summary['assigned_students']) }}
+                    </p>
+                    <p class="mt-1 text-xs text-ink-muted">Placed in a batch</p>
+                </div>
+
+                <a
+                    href="{{ route('dean.cohorts.assignments') }}"
+                    class="group flex flex-col justify-between rounded-2xl border p-4 transition-colors duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none sm:p-5 {{ $summary['unassigned_students'] > 0
+                        ? 'border-warning-strong/40 bg-warning-tint/40 hover:border-warning-strong'
+                        : 'border-line bg-surface hover:border-primary-ink/40 hover:bg-surface-2' }}"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold {{ $summary['unassigned_students'] > 0 ? 'text-warning-ink' : 'text-ink-muted' }}">
+                            Unassigned Students
+                        </span>
+                        <span class="text-xs font-bold text-primary-ink transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true">→</span>
+                    </div>
+                    <p class="mt-2 font-display text-2xl font-extrabold tabular-nums text-ink sm:text-3xl">
+                        {{ number_format($summary['unassigned_students']) }}
+                    </p>
+                    <p class="mt-1 text-xs {{ $summary['unassigned_students'] > 0 ? 'font-semibold text-warning-ink' : 'text-ink-muted' }}">
+                        {{ $summary['unassigned_students'] > 0 ? 'Needs cohort placement' : 'All students placed' }}
+                    </p>
+                </a>
+            </section>
+
+            {{-- 2. Search & Status Filter Bar --}}
+            <x-ui.card>
+                <form
+                    method="GET"
+                    action="{{ route('dean.cohorts.index') }}"
+                    class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+                >
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter cohorts by status">
+                        @php
+                            $tabs = [
+                                'all' => ['All cohorts', $totalCohortsCount],
+                                'active' => ['Active', $summary['active_cohorts']],
+                                'archived' => ['Archived', $summary['archived_cohorts']],
+                            ];
+                        @endphp
+                        @foreach ($tabs as $key => [$label, $tabCount])
+                            <a
+                                href="{{ route('dean.cohorts.index', array_filter([
+                                    'search' => $searchTerm !== '' ? $searchTerm : null,
+                                    'status' => $key !== 'all' ? $key : null,
+                                ])) }}"
+                                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none {{ $statusTab === $key
+                                    ? 'border-primary-strong bg-primary-tint text-primary-ink'
+                                    : 'border-line bg-surface text-ink-muted hover:text-ink' }}"
                             >
-                                View cohort
-                            </x-ui.button>
-                        </li>
-                    @empty
-                        <li class="space-y-2 p-6 text-sm">
-                            <h2 class="font-bold text-ink">No cohorts available</h2>
-                            <p class="text-ink-muted">Create your first cohort, then assign eligible students.</p>
-                        </li>
-                    @endforelse
-                </ul>
+                                <span>{{ $label }}</span>
+                                <span class="tabular-nums opacity-75">({{ number_format($tabCount) }})</span>
+                            </a>
+                        @endforeach
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($statusTab !== 'all')
+                            <input type="hidden" name="status" value="{{ $statusTab }}">
+                        @endif
+                        <label for="cohort-search" class="sr-only">Search cohorts</label>
+                        <input
+                            id="cohort-search"
+                            type="search"
+                            name="search"
+                            value="{{ $searchTerm }}"
+                            placeholder="Search batch or academic year..."
+                            class="w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted sm:w-72"
+                        />
+                        <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+                        @if ($hasDeanFilter)
+                            <a
+                                href="{{ route('dean.cohorts.index') }}"
+                                class="inline-flex min-h-[44px] items-center px-2 text-xs font-bold text-primary-ink underline hover:no-underline"
+                            >
+                                Clear
+                            </a>
+                        @endif
+                    </div>
+                </form>
             </x-ui.card>
 
-            {{ $cohorts->links() }}
+            {{-- 3. 2-Column Cohort Batch Cards --}}
+            @if ($cohorts->isNotEmpty())
+                <div class="grid gap-5 md:grid-cols-2">
+                    @foreach ($cohorts as $cohort)
+                        @php
+                            $diagDone = (int) ($cohort->diagnostic_completed_count ?? 0);
+                            $studentTotal = (int) ($cohort->students_count ?? 0);
+                            $facultyTotal = (int) ($cohort->faculty_count ?? 0);
+                            $diagPct = $studentTotal > 0 ? round(($diagDone / $studentTotal) * 100, 1) : 0;
+
+                            $windowStatus = $cohort->postTestWindowStatus();
+                            $windowLabel = match ($windowStatus) {
+                                'open' => 'Open now',
+                                'scheduled' => 'Scheduled',
+                                'closed' => 'Closed',
+                                default => 'Not scheduled',
+                            };
+
+                            $daysUntilPhle = null;
+                            if ($cohort->target_phle_date) {
+                                $diff = (int) now()->startOfDay()->diffInDays($cohort->target_phle_date->copy()->startOfDay(), false);
+                                $daysUntilPhle = $diff > 0
+                                    ? $diff.' '.\Illuminate\Support\Str::plural('day', $diff).' away'
+                                    : ($diff === 0 ? 'Today' : abs($diff).' '.\Illuminate\Support\Str::plural('day', abs($diff)).' ago');
+                            }
+                        @endphp
+
+                        <x-ui.card class="flex flex-col justify-between space-y-5">
+                            <div class="space-y-4">
+                                {{-- Card Header --}}
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0 space-y-1">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="inline-flex items-center rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-ink-muted">
+                                                AY {{ $cohort->academic_year }}
+                                            </span>
+                                            <x-ui.badge :variant="$cohort->archived_at ? 'neutral' : 'success'">
+                                                {{ $cohort->archived_at ? 'Archived' : 'Active' }}
+                                            </x-ui.badge>
+                                        </div>
+                                        <h2 class="break-words font-display text-lg font-extrabold text-ink">
+                                            {{ $cohort->cohort_name }}
+                                        </h2>
+                                    </div>
+                                </div>
+
+                                {{-- Diagnostic Progress Bar --}}
+                                <div class="rounded-xl border border-line bg-surface-2/40 p-3.5">
+                                    <div class="flex items-baseline justify-between gap-2 text-xs">
+                                        <span class="font-bold text-ink-muted">Diagnostic progress</span>
+                                        <span class="font-bold tabular-nums text-ink">
+                                            {{ number_format($diagDone) }}/{{ number_format($studentTotal) }}
+                                            <span class="font-normal text-ink-muted">({{ $diagPct }}%)</span>
+                                        </span>
+                                    </div>
+                                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
+                                        <div
+                                            class="h-full rounded-full bg-primary-strong"
+                                            style="width: {{ min(100, max(0, $diagPct)) }}%"
+                                        ></div>
+                                    </div>
+                                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                                        <span>{{ number_format($studentTotal) }} {{ \Illuminate\Support\Str::plural('student', $studentTotal) }}</span>
+                                        <span class="{{ $facultyTotal === 0 && ! $cohort->archived_at ? 'font-semibold text-warning-ink' : '' }}">
+                                            {{ $facultyTotal === 0 ? 'No faculty assigned' : number_format($facultyTotal).' faculty' }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {{-- Schedule Tiles --}}
+                                <dl class="grid grid-cols-2 gap-2.5 text-xs">
+                                    <div class="rounded-xl bg-surface-2/60 px-3 py-2.5">
+                                        <dt class="font-semibold text-ink-muted">Target PhLE</dt>
+                                        <dd class="mt-0.5 font-bold text-ink">
+                                            {{ $cohort->target_phle_date?->format('M j, Y') ?? 'Not set' }}
+                                        </dd>
+                                        @if ($daysUntilPhle)
+                                            <p class="mt-0.5 text-[11px] text-ink-muted">{{ $daysUntilPhle }}</p>
+                                        @endif
+                                    </div>
+
+                                    <div class="rounded-xl bg-surface-2/60 px-3 py-2.5">
+                                        <dt class="font-semibold text-ink-muted">Post-Test Window</dt>
+                                        <dd class="mt-0.5 font-bold text-ink">{{ $windowLabel }}</dd>
+                                        <p class="mt-0.5 text-[11px] text-ink-muted">Admin-managed</p>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            {{-- Clear Action Footer --}}
+                            <div class="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                                <x-ui.button
+                                    :href="route($routePrefix.'.show', $cohort)"
+                                    :aria-label="'View cohort '.$cohort->cohort_name"
+                                >
+                                    Open cohort
+                                </x-ui.button>
+
+                                @if (! $cohort->archived_at)
+                                    <x-ui.button
+                                        variant="secondary"
+                                        :href="route('dean.cohorts.assignments', ['cohort_id' => $cohort->cohort_id])"
+                                    >
+                                        Assign students
+                                    </x-ui.button>
+                                @endif
+
+                                <a
+                                    href="{{ route('dean.students.index', ['cohort_id' => $cohort->cohort_id]) }}"
+                                    class="ml-auto inline-flex min-h-[44px] items-center px-2 text-xs font-bold text-primary-ink underline hover:no-underline"
+                                >
+                                    Assessments →
+                                </a>
+                            </div>
+                        </x-ui.card>
+                    @endforeach
+                </div>
+
+                @if ($cohorts->hasPages())
+                    <div>{{ $cohorts->links() }}</div>
+                @endif
+            @else
+                <x-ui.card class="py-12 text-center">
+                    <h2 class="font-display text-lg font-extrabold text-ink">No cohorts available</h2>
+                    <p class="mx-auto mt-1.5 max-w-md text-sm text-ink-muted">
+                        {{ $hasDeanFilter ? 'No cohorts match your current search or filter.' : 'Create your first cohort, then assign eligible students.' }}
+                    </p>
+                    <div class="mt-5 flex flex-wrap justify-center gap-2.5">
+                        @if ($hasDeanFilter)
+                            <x-ui.button variant="secondary" :href="route('dean.cohorts.index')">Clear filters</x-ui.button>
+                        @endif
+                        <x-ui.button :href="route('dean.cohorts.create')">Create cohort</x-ui.button>
+                    </div>
+                </x-ui.card>
+            @endif
         @endif
     </div>
 </x-app-layout>
