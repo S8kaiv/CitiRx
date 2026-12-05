@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterUserRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -44,6 +45,14 @@ class RegisteredUserController extends Controller
                 'password'
             ],
         ]);
+
+        /*
+         * Because User now implements MustVerifyEmail, this event
+         * sends Laravel's verification notification.
+         */
+        event(new Registered($user));
+
+        Auth::login($user);
 
         /*
          * Because User now implements MustVerifyEmail, this event
