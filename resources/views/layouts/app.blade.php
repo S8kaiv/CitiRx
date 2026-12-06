@@ -692,7 +692,7 @@
                         :active="request()->routeIs('dean.cohorts.*')"
                     />
                     <x-admin.mobile-link
-                        :href="route('dean.dashboard.index')
+                        :href="route('dean.interventions.index')"
                         label="Support"
                         icon="participants"
                         :active="request()->routeIs('dean.interventions.*')"

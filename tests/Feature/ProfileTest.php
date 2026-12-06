@@ -165,6 +165,7 @@ test('email can be reused after account deletion', function () {
         'email' => $email,
         'password' => 'password',
         'password_confirmation' => 'password',
+        'terms' => '1',
     ]);
 
     $response

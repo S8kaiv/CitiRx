@@ -176,7 +176,11 @@
 
         <footer class="rx-wrap rx-footer">
             <strong>CitiRx</strong>
-            <p>&copy; {{ date('Y') }} CitiRx. Built for pharmacy learners.</p>
+            <p>
+                &copy; {{ date('Y') }} CitiRx. Built for pharmacy learners.
+                &middot; <a href="{{ route('legal.terms') }}">Terms</a>
+                &middot; <a href="{{ route('legal.privacy') }}">Privacy</a>
+            </p>
             <a href="#hero-title">Back to top ↑</a>
         </footer>
     </div>

@@ -1,17 +1,19 @@
 <x-app-layout>
-    {{-- Header --}}
     <x-slot name="header">
-        <x-ui.page-header title=" {{ __('Diagnostic Test') }} " description="Baseline TOS Calibration">
+        <x-ui.page-header title="{{ __('Diagnostic Test') }}">
             <x-slot:actions>
-                <a href="{{ route('dashboard') }}" class="inline-flex min-h-11 items-center rounded-lg px-2 font-display text-xs font-bold text-ink-muted transition hover:text-primary">
-                    Exit Diagnostic
+                <a
+                    href="{{ route('dashboard') }}"
+                    class="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-3.5 font-display text-xs font-bold text-ink-muted transition-colors duration-150 ease-out hover:border-line-strong hover:text-ink active:scale-[0.97] motion-reduce:transition-none"
+                >
+                    Exit &amp; resume later
                 </a>
             </x-slot:actions>
         </x-ui.page-header>
     </x-slot>
 
     @php
-        $questionsJson =$questions
+        $questionsJson = $questions
             ->map(function ($question) {
                 return [
                     'id' => $question->question_id,
@@ -34,18 +36,17 @@
             ->all();
     @endphp
 
-    {{-- Main --}}
     <div
-        class="ui-assessment-stage pt-6 font-sans antialiased text-ink"
+        class="ui-assessment-stage pt-6 pb-16 font-sans text-ink antialiased"
         x-data="diagnosticForm()"
         x-init="initialize()"
     >
-        <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-5">
 
             {{-- Error Alerts --}}
             @if (session('error'))
-                <div role="alert" class="flex items-center gap-3 p-4 border-2 border-b-4 rounded-2xl border-danger-strong/40 bg-danger-tint text-danger-ink text-sm font-bold shadow-xs animate-pop">
-                    <svg class="h-5 w-5 shrink-0 text-danger-strong" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                <div role="alert" class="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-danger-strong/40 bg-danger-tint p-4 text-sm font-bold text-danger-ink shadow-xs">
+                    <svg class="h-5 w-5 shrink-0 text-danger-strong" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
                     </svg>
                     <span>{{ session('error') }}</span>
@@ -53,279 +54,283 @@
             @endif
 
             @if ($errors->any())
-                <div role="alert" class="flex items-center gap-3 p-4 border-2 border-b-4 rounded-2xl border-danger-strong/40 bg-danger-tint text-danger-ink text-sm font-bold shadow-xs animate-pop">
-                    <svg class="h-5 w-5 shrink-0 text-danger-strong" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                <div role="alert" class="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-danger-strong/40 bg-danger-tint p-4 text-sm font-bold text-danger-ink shadow-xs">
+                    <svg class="h-5 w-5 shrink-0 text-danger-strong" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
                     </svg>
                     <span>Please answer all diagnostic questions before submitting.</span>
                 </div>
             @endif
 
-            {{-- Duolingo-Style Chunky Progress HUD --}}
-            <div class="space-y-2">
-                <div class="flex items-center justify-between font-display text-xs font-black uppercase tracking-wider">
-                    <span class="text-ink">
-                        Question <span class="text-primary font-black" x-text="currentIndex + 1"></span> of {{ $questions->count() }}
-                    </span>
+            {{-- 2-Column Exam Desk --}}
+            <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
 
-                    {{-- Answered Pill --}}
-                    <div class="inline-flex items-center gap-2 rounded-2xl border-2 border-b-4 border-success-strong/30 bg-success-tint px-3 py-1 text-success-ink shadow-xs">
-                        <span class="h-2 w-2 rounded-full bg-success-strong animate-pulse"></span>
-                        <span class="font-display font-black text-xs">
-                            <span x-text="answeredCount"></span> / {{ $questions->count() }} Answered
-                        </span>
-                    </div>
-                </div>
+                {{-- LEFT: ACTIVE QUESTION WORKSPACE --}}
+                <div class="min-w-0 space-y-4 lg:col-span-8">
 
-                {{-- Chunky Rounded Progress Bar --}}
-                <div
-                    class="ui-progress-track"
-                    role="progressbar"
-                    aria-label="Diagnostic progress"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    x-bind:aria-valuenow="
-                        Math.round(progressPercentage)
-                    "
-                >
-                    <div
-                        class="ui-progress-fill"
-                        x-bind:style="
-                            `--ui-progress:
-                                ${progressPercentage / 100}`
-                        "
-                    ></div>
-                </div>
-            </div>
+                    {{-- Progress Strip --}}
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 font-display text-xs font-extrabold uppercase tracking-wider">
+                            <span class="tabular-nums text-ink">
+                                Question <span class="text-primary" x-text="currentIndex + 1"></span> of {{ $questions->count() }}
+                            </span>
 
-            {{-- Main Question Card --}}
-            <div class="rounded-3xl border-2 border-b-4 border-line bg-surface p-5 sm:p-7 shadow-xs">
-                <template x-for="(question, index) in questions" :key="question.id">
-                    <div x-show="currentIndex === index" x-cloak class="space-y-5">
-
-                        {{-- Domain Pill & Competency --}}
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 rounded-xl border border-b-2 border-info-strong/30 bg-info-tint px-3 py-1 font-display text-xs font-extrabold text-info-ink"
-                                  x-text="question.domain"></span>
-                            <span class="font-bold text-line-strong">&bull;</span>
-                            <span class="font-display text-xs font-bold text-ink-muted"
-                                  x-text="question.competency"></span>
+                            <span class="inline-flex items-center gap-2 rounded-full border border-success-strong/30 bg-success-tint px-3 py-1 text-xs font-extrabold tabular-nums text-success-ink">
+                                <span class="h-2 w-2 rounded-full bg-success-strong" aria-hidden="true"></span>
+                                <span><span x-text="answeredCount"></span> / {{ $questions->count() }} answered</span>
+                            </span>
                         </div>
 
-                        {{-- Question Stem --}}
-                        <div class="font-display text-lg sm:text-xl font-black leading-snug text-ink"
-                             x-text="question.text"></div>
+                        <div
+                            class="ui-progress-track"
+                            role="progressbar"
+                            aria-label="Diagnostic progress"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            x-bind:aria-valuenow="Math.round(progressPercentage)"
+                        >
+                            <div
+                                class="ui-progress-fill"
+                                x-bind:style="`--ui-progress: ${progressPercentage / 100}`"
+                            ></div>
+                        </div>
+                    </div>
 
-                        {{-- Shared assessment choices --}}
-                        <div class="space-y-3 pt-1">
-                            <template
-                                x-for="choice in question.choices"
-                                :key="choice.id"
-                            >
-                                <x-ui.choice-card
-                                    x-bind:class="{
-                                        'pointer-events-none': saving,
-                                    }"
+                    {{-- Main Question Card --}}
+                    <section class="rounded-3xl border-2 border-b-4 border-line bg-surface p-5 shadow-xs sm:p-7">
+                        <template x-for="(question, index) in questions" :key="question.id">
+                            <div x-show="currentIndex === index" x-cloak class="space-y-5">
+
+                                {{-- Subject & Topic --}}
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span
+                                        class="inline-flex items-center rounded-xl border border-b-2 border-info-strong/30 bg-info-tint px-3 py-1 font-display text-xs font-extrabold text-info-ink"
+                                        x-text="question.domain"
+                                    ></span>
+                                    <span class="font-bold text-line-strong" aria-hidden="true">&bull;</span>
+                                    <span
+                                        class="font-display text-xs font-bold text-ink-muted"
+                                        x-text="question.competency"
+                                    ></span>
+                                </div>
+
+                                {{-- Question Stem --}}
+                                <h2
+                                    class="font-display text-lg font-extrabold leading-relaxed text-ink sm:text-xl"
+                                    x-text="question.text"
+                                ></h2>
+
+                                {{-- Answer Choices --}}
+                                <div class="space-y-3 pt-1">
+                                    <template x-for="choice in question.choices" :key="choice.id">
+                                        <x-ui.choice-card x-bind:class="{ 'pointer-events-none opacity-80': saving }">
+                                            <x-slot:control>
+                                                <input
+                                                    type="radio"
+                                                    class="peer sr-only"
+                                                    x-bind:name="'q_' + question.id"
+                                                    x-bind:value="choice.id"
+                                                    x-bind:checked="answers[question.id] === choice.id"
+                                                    x-bind:disabled="saving"
+                                                    x-on:change="selectAnswer(question.id, choice.id)"
+                                                >
+                                            </x-slot:control>
+
+                                            <x-slot:letter>
+                                                <span x-text="choice.letter"></span>
+                                            </x-slot:letter>
+
+                                            <span x-text="choice.text"></span>
+                                        </x-ui.choice-card>
+                                    </template>
+                                </div>
+
+                            </div>
+                        </template>
+
+                        {{-- Autosave Bar --}}
+                        <div class="mt-6 flex min-h-6 items-center justify-between gap-3 border-t border-line pt-3 text-xs">
+                            <div class="min-w-0">
+                                <span x-show="saving" x-cloak class="inline-flex items-center gap-1.5 font-display font-bold text-ink-muted">
+                                    <svg class="h-3.5 w-3.5 animate-spin text-primary" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                    </svg>
+                                    Saving answer…
+                                </span>
+
+                                <span x-show="!saving && saveError" x-cloak x-text="saveError" class="font-bold text-danger-ink"></span>
+
+                                <span x-show="!saving && !saveError" x-cloak class="font-medium text-ink-muted">
+                                    Answers save automatically as you click.
+                                </span>
+                            </div>
+
+                            <span class="shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                                Autosave on
+                            </span>
+                        </div>
+
+                        {{-- Question Navigation --}}
+                        <x-ui.assessment-actions label="Diagnostic navigation">
+                            <div class="flex w-full items-center justify-between gap-3">
+                                <x-ui.button
+                                    type="button"
+                                    variant="secondary"
+                                    x-on:click="previousQuestion()"
+                                    x-bind:disabled="currentIndex === 0 || saving"
                                 >
-                                    <x-slot:control>
-                                        <input
-                                            type="radio"
-                                            class="peer sr-only"
-                                            x-bind:name="'q_' + question.id"
-                                            x-bind:value="choice.id"
-                                            x-bind:checked="
-                                                answers[question.id]
-                                                    === choice.id
-                                            "
-                                            x-bind:disabled="saving"
-                                            x-on:change="
-                                                selectAnswer(
-                                                    question.id,
-                                                    choice.id
-                                                )
-                                            "
-                                        >
-                                    </x-slot:control>
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m15.75 19.5-7.5-7.5 7.5-7.5" />
+                                    </svg>
+                                    <span>Back</span>
+                                </x-ui.button>
 
-                                    <x-slot:letter>
-                                        <span x-text="choice.letter"></span>
-                                    </x-slot:letter>
+                                <template x-if="currentIndex < questions.length - 1">
+                                    <x-ui.button
+                                        type="button"
+                                        x-on:click="nextQuestion()"
+                                        x-bind:disabled="saving"
+                                    >
+                                        <span>Next Question</span>
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                                        </svg>
+                                    </x-ui.button>
+                                </template>
 
-                                    <span x-text="choice.text"></span>
-                                </x-ui.choice-card>
+                                <template x-if="currentIndex === questions.length - 1 && answeredCount < questions.length">
+                                    <x-ui.button
+                                        type="button"
+                                        x-on:click="goToNextUnanswered()"
+                                        x-bind:disabled="saving"
+                                    >
+                                        <span>Next Unanswered</span>
+                                    </x-ui.button>
+                                </template>
+                            </div>
+                        </x-ui.assessment-actions>
+                    </section>
+                </div>
+
+                {{-- RIGHT RAIL: STICKY QUESTION MAP & SUBMIT --}}
+                <aside class="space-y-4 lg:sticky lg:top-24 lg:col-span-4">
+
+                    {{-- Question Map Card --}}
+                    <section
+                        aria-label="Question map"
+                        class="rounded-3xl border-2 border-b-4 border-line bg-surface p-5 shadow-xs"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="font-display text-xs font-extrabold uppercase tracking-wider text-ink">
+                                Question Map
+                            </h2>
+                            <span class="font-display text-xs font-bold tabular-nums text-ink-muted">
+                                <span x-text="remainingCount"></span> left
+                            </span>
+                        </div>
+
+                        {{-- Compact Legend --}}
+                        <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-ink-muted">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true"></span>
+                                Current
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="h-2.5 w-2.5 rounded-full bg-success-strong" aria-hidden="true"></span>
+                                Answered
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="h-2.5 w-2.5 rounded-full border border-line-strong bg-surface-2" aria-hidden="true"></span>
+                                Left
+                            </span>
+                        </div>
+
+                        {{-- 60-Item Grid (6x10 on desktop) --}}
+                        <div class="mt-4 grid grid-cols-6 gap-1.5 sm:grid-cols-10 lg:grid-cols-6">
+                            <template x-for="(question, index) in questions" :key="'nav-' + question.id">
+                                <button
+                                    type="button"
+                                    @click="goToQuestion(index)"
+                                    :disabled="saving"
+                                    :aria-label="'Question ' + (index + 1) + (answers[question.id] ? ' (answered)' : ' (unanswered)')"
+                                    :aria-current="currentIndex === index ? 'step' : false"
+                                    class="flex h-9 w-full items-center justify-center rounded-xl font-display text-xs font-extrabold tabular-nums transition-colors duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                                    :class="{
+                                        'border-2 border-b-4 border-primary-lip bg-primary text-white shadow-xs': currentIndex === index,
+                                        'border border-b-2 border-success-strong/60 bg-success-strong text-white': currentIndex !== index && answers[question.id],
+                                        'border border-b-2 border-line bg-surface-2 text-ink-muted hover:border-line-strong hover:text-ink': currentIndex !== index && !answers[question.id]
+                                    }"
+                                    x-text="index + 1"
+                                ></button>
                             </template>
                         </div>
 
-                    </div>
-                </template>
-
-                {{-- Autosave Indicator --}}
-                <div class="mt-5 flex items-center justify-between text-xs min-h-6 pt-3 border-t border-line">
-                    <div>
-                        <span x-show="saving" x-cloak class="inline-flex items-center gap-1.5 font-display font-bold text-ink-muted">
-                            <svg class="h-3.5 w-3.5 animate-spin text-primary" viewBox="0 0 24 24" fill="none">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                            </svg>
-                            Syncing answer...
-                        </span>
-
-                        <span x-show="saveError" x-cloak x-text="saveError" class="font-bold text-danger-ink"></span>
-                    </div>
-
-                    <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-                    Autosave active
-                    </span>
-                </div>
-
-                {{-- Mobile-safe assessment navigation --}}
-                <x-ui.assessment-actions
-                    label="Diagnostic navigation"
-                >
-                    <div class="flex w-full items-center justify-between gap-3">
-                        <x-ui.button
+                        {{-- Jump to Unanswered Shortcut --}}
+                        <button
                             type="button"
-                            variant="secondary"
-                            x-on:click="previousQuestion()"
-                            x-bind:disabled="
-                                currentIndex === 0
-                                || saving
-                            "
+                            x-show="remainingCount > 0"
+                            x-cloak
+                            @click="goToNextUnanswered()"
+                            :disabled="saving"
+                            class="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-line bg-surface-2 px-3 py-2 font-display text-xs font-bold text-ink transition-colors duration-150 ease-out hover:border-primary/40 hover:text-primary active:scale-[0.97] disabled:opacity-40 motion-reduce:transition-none"
                         >
-                            <svg
-                                class="h-4 w-4"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2.5"
-                                aria-hidden="true"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    d="m15.75 19.5-7.5-7.5 7.5-7.5"
-                                />
-                            </svg>
+                            Jump to next unanswered →
+                        </button>
+                    </section>
 
-                            <span>Back</span>
-                        </x-ui.button>
-
-                        <template
-                            x-if="
-                                currentIndex
-                                    < questions.length - 1
-                            "
+                    {{-- Submit Diagnostic Card --}}
+                    <section
+                        aria-label="Submit diagnostic"
+                        class="rounded-3xl border-2 border-b-4 border-line bg-surface p-5 shadow-xs"
+                    >
+                        <p
+                            x-show="remainingCount > 0"
+                            class="text-xs leading-relaxed text-ink-muted"
                         >
+                            Answer <strong class="tabular-nums text-ink" x-text="remainingCount"></strong> more
+                            <span x-text="remainingCount === 1 ? 'question' : 'questions'"></span> to unlock submission.
+                        </p>
+
+                        <p
+                            x-show="remainingCount === 0"
+                            x-cloak
+                            class="text-xs font-bold leading-relaxed text-success-ink"
+                        >
+                            All {{ $questions->count() }} questions answered — ready to submit!
+                        </p>
+
+                        <form
+                            method="POST"
+                            action="{{ route('diagnostic.submit', ['session' => $session->session_id]) }}"
+                            x-on:submit="handleSubmit($event)"
+                            class="mt-3"
+                        >
+                            @csrf
+
+                            <template x-for="(choiceId, questionId) in answers" :key="questionId">
+                                <input
+                                    type="hidden"
+                                    x-bind:name="'answers[' + questionId + ']'"
+                                    x-bind:value="choiceId"
+                                >
+                            </template>
+
                             <x-ui.button
-                                type="button"
-                                x-on:click="nextQuestion()"
-                                x-bind:disabled="saving"
+                                type="submit"
+                                class="w-full justify-center"
+                                x-bind:disabled="answeredCount < questions.length || saving"
                             >
-                                <span>Continue</span>
-
-                                <svg
-                                    class="h-4 w-4"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2.5"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        d="m8.25 4.5 7.5 7.5-7.5 7.5"
-                                    />
-                                </svg>
+                                Complete Diagnostic
                             </x-ui.button>
-                        </template>
+                        </form>
+                    </section>
 
-                        <template
-                            x-if="
-                                currentIndex
-                                    === questions.length - 1
-                            "
-                        >
-                            <form
-                                method="POST"
-                                action="{{ route('diagnostic.submit', [
-                                    'session' => $session->session_id,
-                                ]) }}"
-                                x-on:submit="handleSubmit($event)"
-                            >
-                                @csrf
-
-                                <template
-                                    x-for="
-                                        (choiceId, questionId)
-                                            in answers
-                                    "
-                                    :key="questionId"
-                                >
-                                    <input
-                                        type="hidden"
-                                        x-bind:name="
-                                            'answers['
-                                                + questionId
-                                                + ']'
-                                        "
-                                        x-bind:value="choiceId"
-                                    >
-                                </template>
-
-                                <x-ui.button
-                                    type="submit"
-                                    x-bind:disabled="
-                                        answeredCount
-                                            < questions.length
-                                        || saving
-                                    "
-                                >
-                                    Complete Diagnostic
-                                </x-ui.button>
-                            </form>
-                        </template>
-                    </div>
-                </x-ui.assessment-actions>
-
+                </aside>
             </div>
-
-            {{-- Duolingo Path Puck Matrix --}}
-            <div class="rounded-3xl border-2 border-b-4 border-line bg-surface p-5 shadow-xs">
-                <div class="flex items-center justify-between mb-3 px-1">
-                    <span class="font-display text-xs font-black uppercase tracking-wider text-ink">
-                        Item Map
-                    </span>
-                    <span class="font-display text-[11px] font-bold text-ink-muted">
-                        Tap to jump
-                    </span>
-                </div>
-
-                <div class="flex flex-wrap gap-2 justify-start">
-                    <template x-for="(question, index) in questions" :key="'nav-' + question.id">
-                        <button type="button"
-                                @click="goToQuestion(index)"
-                                :disabled="saving"
-                                class="h-9 w-9 rounded-xl font-display text-xs font-black transition-all active:translate-y-0.5 active:border-b-2 disabled:opacity-40 disabled:cursor-not-allowed"
-                                :class="{
-                                    'border-2 border-b-4 border-primary-lip bg-primary text-white shadow-xs scale-105': currentIndex === index,
-                                    'border-2 border-b-4 border-success-strong bg-success-strong text-white shadow-xs': currentIndex !== index && answers[question.id],
-                                    'border-2 border-b-4 border-line bg-surface-2 text-ink-muted hover:border-line-strong hover:bg-surface': currentIndex !== index && !answers[question.id]
-                                }"
-                                x-text="index + 1"></button>
-                    </template>
-                </div>
-            </div>
-
-            {{-- Session Ref --}}
-            <p class="text-center font-mono text-[10px] text-ink-muted">
-                Session Ref: {{ $session->session_id }}
-            </p>
-
         </div>
     </div>
 
-    {{-- Script --}}
     <script>
         function diagnosticForm() {
             return {
@@ -391,6 +396,10 @@
                     ).length;
                 },
 
+                get remainingCount() {
+                    return Math.max(0, this.questions.length - this.answeredCount);
+                },
+
                 get progressPercentage() {
                     if (this.questions.length === 0) return 0;
                     return (this.answeredCount / this.questions.length) * 100;
@@ -414,6 +423,25 @@
                     }
                 },
 
+                goToNextUnanswered() {
+                    if (this.saving) return;
+
+                    const afterCurrent = this.questions.findIndex(
+                        (q, idx) => idx > this.currentIndex && !this.answers[q.id]
+                    );
+                    if (afterCurrent !== -1) {
+                        this.currentIndex = afterCurrent;
+                        return;
+                    }
+
+                    const fromStart = this.questions.findIndex(
+                        q => !this.answers[q.id]
+                    );
+                    if (fromStart !== -1) {
+                        this.currentIndex = fromStart;
+                    }
+                },
+
                 handleSubmit(event) {
                     if (this.saving) {
                         event.preventDefault();
@@ -422,7 +450,7 @@
 
                     if (this.answeredCount < this.questions.length) {
                         event.preventDefault();
-                        alert('Please answer all questions before submitting.');
+                        this.goToNextUnanswered();
                     }
                 },
             };

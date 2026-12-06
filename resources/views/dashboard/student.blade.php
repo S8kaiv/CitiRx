@@ -106,7 +106,7 @@
                 <section
                     class="relative overflow-hidden rounded-[1.5rem] border-2 border-b-4 border-primary/30 bg-primary-tint/40 p-6 shadow-sm sm:p-8 lg:col-span-3"
                 >
-                    @if ($inProgressPractice)
+                    @if ($inProgressPractice || (! $user->is_diagnostic_completed && $inProgressDiagnostic))
                         <span class="mb-3 inline-flex items-center gap-1.5 rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
                             <span class="h-2 w-2 animate-pulse rounded-full bg-gold"></span>
                             In progress
@@ -114,14 +114,22 @@
                     @endif
 
                     <h2 class="font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                        Adaptive Practice
+                        @if ($user->is_diagnostic_completed)
+                            Adaptive Practice
+                        @elseif ($inProgressDiagnostic)
+                            Diagnostic Assessment
+                        @else
+                            Start Your Diagnostic
+                        @endif
                     </h2>
 
                     <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-700">
                         @if ($user->is_diagnostic_completed)
                             Continue targeted practice sessions to expand your mastery scores across pharmacy domains.
+                        @elseif ($inProgressDiagnostic)
+                            Pick up where you left off to measure your baseline and unlock adaptive practice.
                         @else
-                            Complete your diagnostic to unlock adaptive practice.
+                            Take a quick baseline diagnostic across all 6 PhLE subjects to unlock adaptive practice.
                         @endif
                     </p>
 

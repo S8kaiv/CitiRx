@@ -56,6 +56,20 @@ class RegisterUserRequest extends FormRequest
                 'confirmed',
                 Rules\Password::defaults(),
             ],
+
+            'terms' => [
+                'accepted',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'terms.accepted' => 'Please agree to the Terms of Service and Privacy Policy to continue.',
         ];
     }
 
