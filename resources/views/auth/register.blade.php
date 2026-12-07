@@ -111,6 +111,47 @@
             :placeholder="__('Confirm your password')"
         />
 
+        <div class="space-y-1.5">
+            <label for="terms" class="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl px-1 pt-1">
+                <input
+                    id="terms"
+                    type="checkbox"
+                    name="terms"
+                    value="1"
+                    @checked(old('terms'))
+                    required
+                    aria-invalid="{{ $errors->has('terms') ? 'true' : 'false' }}"
+                    class="mt-0.5 h-5 w-5 shrink-0 rounded"
+                >
+                <span class="text-xs leading-relaxed text-slate-600">
+                    {{ __('I agree to the') }}
+                    <a
+                        href="{{ route('legal.terms') }}"
+                        target="_blank"
+                        rel="noopener"
+                        class="font-bold underline-offset-4 hover:underline"
+                    >
+                        {{ __('Terms of Service') }}
+                    </a>
+                    {{ __('and') }}
+                    <a
+                        href="{{ route('legal.privacy') }}"
+                        target="_blank"
+                        rel="noopener"
+                        class="font-bold underline-offset-4 hover:underline"
+                    >
+                        {{ __('Privacy Policy') }}
+                    </a>.
+                </span>
+            </label>
+
+            @error('terms')
+                <p class="px-1 text-xs font-semibold text-danger-ink" role="alert">
+                    {{ $message }}
+                </p>
+            @enderror
+        </div>
+
         <x-auth-button
             :label="__('Create account')"
             :busy-label="__('Creating account…')"

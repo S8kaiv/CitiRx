@@ -46,7 +46,13 @@
         </main>
 
         <footer class="rx-auth-footer">
-            <p>&copy; {{ date('Y') }} CitiRx. Built for pharmacy learners.</p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p>&copy; {{ date('Y') }} CitiRx. Built for pharmacy learners.</p>
+                <div class="flex items-center gap-4">
+                    <a href="{{ route('legal.terms') }}" style="color: var(--auth-muted);">Terms of Service</a>
+                    <a href="{{ route('legal.privacy') }}" style="color: var(--auth-muted);">Privacy Policy</a>
+                </div>
+            </div>
         </footer>
     </div>
 </x-guest-layout>

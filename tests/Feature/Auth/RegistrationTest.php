@@ -25,6 +25,7 @@ test('new students receive a verification email upon registration', function () 
         'email' => 'citirx.registration@gmail.com',
         'password' => 'password',
         'password_confirmation' => 'password',
+        'terms' => '1',
     ]);
 
     $user = User::query()
@@ -71,6 +72,7 @@ test('registration normalizes names and email', function () {
                 'email' => '  CitiRx.Student@GMAIL.COM  ',
                 'password' => 'password',
                 'password_confirmation' => 'password',
+                'terms' => '1',
             ],
         )
         ->assertRedirect(
@@ -169,6 +171,19 @@ test('strict allowlist rejects domains that are not approved', function () {
         ->assertSessionHasErrors(
             'email',
         );
+
+    $this->assertGuest();
+});
+
+test('registration requires accepting the terms of service and privacy policy', function () {
+    $this->post(route('register'), [
+        'first_name' => 'Test',
+        'middle_name' => null,
+        'last_name' => 'Student',
+        'email' => 'citirx.noterms@gmail.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertSessionHasErrors('terms');
 
     $this->assertGuest();
 });

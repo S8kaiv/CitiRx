@@ -229,7 +229,8 @@
                         </summary>
                         <p class="mt-2.5 border-t border-slate-100 pt-2.5 leading-relaxed">
                             Each subject score is weighted using the official PRC exam blueprint:
-                            <span class="font-medium text-slate-700">(Subject Mastery × Exam Weight) ÷ Total Weight × 100</span>.
+                            <span class="font-medium text-slate-700">(Subject Mastery × Exam Weight) ÷ Total Weight × 100</span>,
+                            plus up to <span class="font-medium text-slate-700">+5%</span> for consistent practice over the last 7 days.
                             Readiness levels guide your daily study focus and are not official PRC licensure results.
                         </p>
                     </details>
@@ -247,7 +248,7 @@
                         x-data="{ filter: 'all' }"
                         class="space-y-4"
                     >
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex flex-col gap-3">
                             <div>
                                 <h2 id="subjects-heading" class="font-display text-lg font-extrabold text-slate-900">
                                     Your {{ $domains->count() }} PhLE Subjects
@@ -271,7 +272,7 @@
                                     :class="filter === 'all'
                                         ? 'border-primary/40 bg-primary-tint text-primary'
                                         : 'border-slate-200 bg-white text-muted-ink hover:text-slate-900'"
-                                    class="min-h-[36px] rounded-full border px-3 py-1 font-display text-xs font-bold transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none"
+                                    class="min-h-[36px] rounded-full border px-3 py-1 font-display text-xs font-bold transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none whitespace-nowrap"
                                 >
                                     All ({{ $domains->count() }})
                                 </button>
@@ -284,7 +285,7 @@
                                     :class="filter === 'focus'
                                         ? 'border-[#F0524F]/40 bg-weak-tint text-weak-ink'
                                         : 'border-slate-200 bg-white text-muted-ink hover:text-slate-900'"
-                                    class="min-h-[36px] rounded-full border px-3 py-1 font-display text-xs font-bold transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none"
+                                    class="min-h-[36px] rounded-full border px-3 py-1 font-display text-xs font-bold transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none whitespace-nowrap"
                                 >
                                     Needs Focus ({{ $focusDomainsCount }})
                                 </button>
@@ -297,7 +298,7 @@
                                     :class="filter === 'ready'
                                         ? 'border-[#22C55E]/40 bg-strong-tint text-strong-ink'
                                         : 'border-slate-200 bg-white text-muted-ink hover:text-slate-900'"
-                                    class="min-h-[36px] rounded-full border px-3 py-1 font-display text-xs font-bold transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none"
+                                    class="min-h-[36px] rounded-full border px-3 py-1 font-display text-xs font-bold transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none whitespace-nowrap"
                                 >
                                     Board Ready ({{ $strongDomainsCount }})
                                 </button>
