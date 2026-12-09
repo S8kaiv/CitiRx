@@ -336,11 +336,37 @@ class WorkspaceController extends Controller
             ->selectRaw('SUM(uks.current_mastery_p_l * c.tos_weight_percentage) / NULLIF(SUM(c.tos_weight_percentage), 0) AS avg_mastery')
             ->selectRaw('COUNT(DISTINCT u.user_id) AS student_count');
 
+        $subtopicsByDomain = DB::table('tos_competencies as c')
+            ->leftJoinSub(
+                DB::table('user_knowledge_states as uks')
+                    ->join('users as u', 'u.user_id', '=', 'uks.user_id')
+                    ->where('u.role', 'student')
+                    ->where('u.is_diagnostic_completed', true)
+                    ->whereNull('u.deleted_at')
+                    ->when($cohortId, fn ($q) => $q->where('u.cohort_id', $cohortId))
+                    ->groupBy('uks.competency_id')
+                    ->selectRaw('uks.competency_id, AVG(uks.current_mastery_p_l) AS avg_mastery, SUM(CASE WHEN uks.current_mastery_p_l < 0.50 THEN 1 ELSE 0 END) AS below_50'),
+                's',
+                's.competency_id',
+                '=',
+                'c.competency_id',
+            )
+            ->orderBy('c.order_index')
+            ->get(['c.domain_id', 'c.competency_id', 'c.competency_code', 'c.title', 's.avg_mastery', 's.below_50'])
+            ->groupBy('domain_id')
+            ->map(fn (Collection $items) => $items->map(fn (object $c): array => [
+                'competency_id' => $c->competency_id,
+                'code' => $c->competency_code,
+                'title' => $c->title,
+                'avg_mastery_pct' => $c->avg_mastery !== null ? round(((float) $c->avg_mastery) * 100, 1) : null,
+                'below_50' => (int) ($c->below_50 ?? 0),
+            ])->values()->all());
+
         return DB::table('tos_domains as d')
             ->leftJoinSub($masteryQuery, 'm', 'm.domain_id', '=', 'd.domain_id')
             ->orderBy('d.domain_number')
             ->get(['d.domain_id', 'd.domain_number', 'd.domain_name', 'm.avg_mastery', 'm.student_count'])
-            ->map(function (object $row): array {
+            ->map(function (object $row) use ($subtopicsByDomain): array {
                 $mastery = $row->avg_mastery !== null ? (float) $row->avg_mastery : null;
 
                 return [
@@ -349,6 +375,7 @@ class WorkspaceController extends Controller
                     'domain_name' => $row->domain_name,
                     'avg_mastery_pct' => $mastery !== null ? round($mastery * 100, 1) : null,
                     'student_count' => (int) ($row->student_count ?? 0),
+                    'competencies' => $subtopicsByDomain->get($row->domain_id, []),
                 ];
             });
     }

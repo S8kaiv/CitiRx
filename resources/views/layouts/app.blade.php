@@ -431,6 +431,13 @@
                             />
 
                             <x-admin.nav-link
+                                :href="route('dean.item-analysis.index')"
+                                label="Item Analysis"
+                                icon="analytics"
+                                :active="request()->routeIs('dean.item-analysis.*')"
+                            />
+
+                            <x-admin.nav-link
                                 :href="route('research-editor.index')"
                                 label="Form editor"
                                 icon="questions"
@@ -692,6 +699,7 @@
                     />
                     <x-admin.mobile-link :href="route('dean.names.index')" label="Names" icon="users" :active="request()->routeIs('dean.names.*')" />
                     <x-admin.mobile-link :href="route('research-editor.index')" label="Editor" icon="questions" :active="request()->routeIs('research-editor.*')" />
+                    <x-admin.mobile-link :href="route('dean.item-analysis.index')" label="Items" icon="analytics" :active="request()->routeIs('dean.item-analysis.*')" />
                     <x-admin.mobile-link
                         :href="route('dean.research-forms.index')"
                         label="Reviews"
