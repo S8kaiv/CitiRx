@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\CohortClassCodeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiagnosticController;
 use App\Http\Controllers\FlashcardController;
@@ -20,6 +21,9 @@ Route::middleware(['auth', 'verified', 'student'])->group(function (): void {
     Route::get('/badges', [BadgeController::class, 'index'])->name('badges.index');
     Route::get('/progress', [ProgressController::class, 'index'])->name('progress.index');
     Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard.index');
+    Route::post('/cohort/join', [CohortClassCodeController::class, 'join'])
+        ->middleware('throttle:10,1')
+        ->name('student.cohort.join');
 
     Route::prefix('flashcards')->name('flashcards.')->group(function (): void {
         Route::get('/', [FlashcardController::class, 'index'])->name('index');

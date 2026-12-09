@@ -50,6 +50,8 @@
             @endforeach
         </dl>
 
+        <x-cohort-class-code-card :cohort="$cohort" route-prefix="admin.cohorts" />
+
         <div class="grid items-start gap-5 xl:grid-cols-3">
             <x-admin.panel id="cohort-roster" title="Student roster" class="min-w-0 xl:col-span-2">
                 <x-slot:actions>

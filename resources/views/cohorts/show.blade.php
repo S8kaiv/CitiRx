@@ -115,6 +115,8 @@
                         </div>
                     </dl>
 
+                    <x-cohort-class-code-card :cohort="$cohort" :route-prefix="$routePrefix" />
+
                     @if ($cohort->post_test_opens_at && $cohort->post_test_closes_at)
                         <p class="rounded-xl bg-surface-2 px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted">
                             <strong class="text-ink">Post-test schedule:</strong>
