@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Cohort;
 use Illuminate\Validation\Rule;
 
 class StoreCohortRequest extends AdminRequest
@@ -26,13 +27,25 @@ class StoreCohortRequest extends AdminRequest
             'academic_year' => [
                 'required',
                 'string',
-                'regex:/^\d{4}-\d{4}$/',
                 'max:20',
+                Rule::in(Cohort::selectableAcademicYears()),
             ],
             'target_phle_date' => [
                 'nullable',
                 'date',
+                'after_or_equal:today',
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'academic_year.in' => 'Select the current or an upcoming academic year.',
+            'target_phle_date.after_or_equal' => 'Target PhLE date cannot be in the past.',
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Models\Cohort;
 use Illuminate\Validation\Rule;
+use Override;
 
 class UpdateCohortRequest extends AdminRequest
 {
@@ -35,13 +36,24 @@ class UpdateCohortRequest extends AdminRequest
             'academic_year' => [
                 'required',
                 'string',
-                'regex:/^\d{4}-\d{4}$/',
                 'max:20',
+                Rule::in(Cohort::selectableAcademicYears($cohort->academic_year)),
             ],
             'target_phle_date' => [
                 'nullable',
                 'date',
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[Override]
+    public function messages(): array
+    {
+        return [
+            'academic_year.in' => 'Select the current or an upcoming academic year',
         ];
     }
 

@@ -25,25 +25,17 @@ class RegisteredUserController extends Controller
         $validated = $request->validated();
 
         $user = User::query()->create([
-            'first_name' => $validated[
-                'first_name'
-            ],
+            'student_id' => $validated['student_id'],
 
-            'middle_name' => $validated[
-                'middle_name'
-            ] ?? null,
+            'first_name' => $validated['first_name'],
 
-            'last_name' => $validated[
-                'last_name'
-            ],
+            'middle_name' => $validated['middle_name'] ?? null,
 
-            'email' => $validated[
-                'email'
-            ],
+            'last_name' => $validated['last_name'],
 
-            'password' => $validated[
-                'password'
-            ],
+            'email' => $validated['email'],
+
+            'password' => $validated['password'],
         ]);
 
         /*

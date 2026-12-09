@@ -59,3 +59,17 @@ test('the third failed login locks further attempts for the rate-limit window', 
     $this->post('/login', $correct)->assertRedirect(route('dashboard', absolute: false));
     $this->assertAuthenticatedAs($user);
 });
+
+test('students can authenticate using their student number', function () {
+    $student = User::factory()->create([
+        'role' => 'student',
+        'student_id' => '22-QC00401',
+    ]);
+
+    $this->post('/login', [
+        'email' => '22-qc00401',
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($student);
+});
