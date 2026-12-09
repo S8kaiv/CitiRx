@@ -26,6 +26,7 @@ test('new students receive a verification email upon registration', function () 
         'password' => 'password',
         'password_confirmation' => 'password',
         'terms' => '1',
+        'student_id' => '22-QC00101',
     ]);
 
     $user = User::query()
@@ -56,6 +57,10 @@ test('registration form uses the required name fields', function () {
         ->assertSee(
             'name="last_name"',
             false,
+        )
+        ->assertSee(
+            'name="student_id"',
+            false,
         );
 });
 
@@ -73,6 +78,7 @@ test('registration normalizes names and email', function () {
                 'password' => 'password',
                 'password_confirmation' => 'password',
                 'terms' => '1',
+                'student_id' => '22-QC00102',
             ],
         )
         ->assertRedirect(
@@ -86,6 +92,7 @@ test('registration normalizes names and email', function () {
             'middle_name' => 'Sample',
             'last_name' => 'Student',
             'email' => 'citirx.student@gmail.com',
+            'student_id' => '22-QC00102',
         ],
     );
 });
@@ -183,7 +190,49 @@ test('registration requires accepting the terms of service and privacy policy', 
         'email' => 'citirx.noterms@gmail.com',
         'password' => 'password',
         'password_confirmation' => 'password',
+        'student_id' => '22-QC00101',
     ])->assertSessionHasErrors('terms');
 
     $this->assertGuest();
+});
+
+test('registration rejects numbers in name fields', function () {
+    $this->post(route('register'), [
+        'student_id' => '22-QC00201',
+        'first_name' => 'Juan123',
+        'middle_name' => 'Santos2',
+        'last_name' => 'Dela Cruz 9',
+        'email' => 'juan.digits@gmail.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'terms' => '1',
+    ])->assertSessionHasErrors(['first_name', 'middle_name', 'last_name']);
+
+    $this->assertGuest();
+});
+
+test('registration requires valid YY-QCNNNNN student number and prevents duplicate student accounts', function () {
+    $this->post(route('register'), [
+        'student_id' => '2022-001',
+        'first_name' => 'Juan',
+        'middle_name' => null,
+        'last_name' => 'Dela Cruz',
+        'email' => 'bad.id@gmail.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'terms' => '1',
+    ])->assertSessionHasErrors('student_id');
+
+    User::factory()->create(['student_id' => '22-QC00301']);
+
+    $this->post(route('register'), [
+        'student_id' => '22-qc00301',
+        'first_name' => 'Juan',
+        'middle_name' => null,
+        'last_name' => 'Dela Cruz',
+        'email' => 'second.email@gmail.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'terms' => '1',
+    ])->assertSessionHasErrors('student_id');
 });

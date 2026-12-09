@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dean;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\RegisterUserRequest;
 use App\Models\Cohort;
 use App\Models\FacultyIntervention;
 use App\Models\ResearchFormVersion;
@@ -157,9 +158,9 @@ class WorkspaceController extends Controller
     public function updateName(Request $request, User $student, StudentNameService $names): RedirectResponse
     {
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:255', 'regex:'.RegisterUserRequest::NAME_REGEX],
+            'middle_name' => ['nullable', 'string', 'max:255', 'regex:'.RegisterUserRequest::NAME_REGEX],
+            'last_name' => ['required', 'string', 'max:255', 'regex:'.RegisterUserRequest::NAME_REGEX],
         ]);
         $names->edit($request->user(), $student, $data);
 
