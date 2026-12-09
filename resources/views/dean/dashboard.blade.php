@@ -42,6 +42,10 @@
                         @endforeach
                     </select>
                 </form>
+
+                <x-ui.button variant="secondary" :href="route('dean.reports.student-analysis', $selectedCohortId ? ['cohort_id' => $selectedCohortId] : [])">
+                    Export Analysis (.xlsx)
+                </x-ui.button>
             </x-slot:actions>
         </x-ui.page-header>
     </x-slot>

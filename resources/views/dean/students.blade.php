@@ -32,6 +32,9 @@
                 <x-ui.button variant="secondary" :href="route('dean.cohorts.assignments')">
                     Assign to Cohort
                 </x-ui.button>
+                <x-ui.button variant="secondary" :href="route('dean.reports.student-analysis', $selectedCohortId ? ['cohort_id' => $selectedCohortId] : [])">
+                    Export Analysis (.xlsx)
+                </x-ui.button>
                 <x-ui.button :href="route('dean.dashboard').'#dean-assign-intervention'">
                     Assign Support
                 </x-ui.button>
