@@ -9,6 +9,7 @@ use App\Models\FacultyIntervention;
 use App\Models\ResearchFormVersion;
 use App\Models\StudentNameRequest;
 use App\Models\User;
+use App\Services\DeanStudentReportExporter;
 use App\Services\FacultyDashboardService;
 use App\Services\FacultyInterventionService;
 use App\Services\ReadinessService;
@@ -17,9 +18,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class WorkspaceController extends Controller
 {
@@ -380,5 +383,27 @@ class WorkspaceController extends Controller
         }
 
         return $grouped;
+    }
+
+    public function exportStudentAnalysis(
+        Request $request,
+        DeanStudentReportExporter $exporter,
+    ): BinaryFileResponse {
+        $filters = $request->validate([
+            'cohort_id' => ['nullable', 'uuid', 'exists:cohorts,cohort_id'],
+        ]);
+
+        $cohortId = $filters['cohort_id'] ?? null;
+        $cohort = $cohortId ? Cohort::query()->find($cohortId) : null;
+
+        $suffix = $cohort
+            ? Str::slug($cohort->cohort_name, '_').'_'.now('Asia/Manila')->format('Y-m-d')
+            : 'all_cohorts_'.now('Asia/Manila')->format('Y-m-d');
+
+        $path = $exporter->createTempWorkbook($request->user(), $cohortId);
+
+        return response()
+            ->download($path, "CitiRx_Dean_Student_Analysis_{$suffix}.xlsx")
+            ->deleteFileAfterSend(true);
     }
 }

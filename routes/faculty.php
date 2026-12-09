@@ -49,6 +49,8 @@ Route::middleware(['auth', 'verified', 'dean'])
         Route::get('/cohorts/create', [CohortWorkspaceController::class, 'create'])->name('cohorts.create');
         Route::post('/cohorts', [CohortWorkspaceController::class, 'store'])->name('cohorts.store');
         Route::get('/cohorts/assign-students', [CohortWorkspaceController::class, 'assignments'])->name('cohorts.assignments');
+        Route::get('/reports/student-analysis', [WorkspaceController::class, 'exportStudentAnalysis'])
+            ->name('reports.student-analysis');
         Route::post('/cohorts/assign-students', [CohortWorkspaceController::class, 'assign'])->name('cohorts.assign');
         Route::get('/cohorts/{cohort}', [CohortWorkspaceController::class, 'show'])->whereUuid('cohort')->name('cohorts.show');
 
