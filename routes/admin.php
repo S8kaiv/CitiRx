@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CohortController;
+use App\Http\Controllers\Admin\EnrolledStudentImportController;
 use App\Http\Controllers\Admin\PilotControlController;
 use App\Http\Controllers\Admin\QuestionController;
 use App\Http\Controllers\Admin\ResearchAnalyticsController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Admin\ResearchFormImportController;
 use App\Http\Controllers\Admin\ResearchParticipantController;
 use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\CohortClassCodeController;
 use App\Http\Controllers\DiagnosticMakeupController;
 use App\Http\Controllers\PracticeQuestionImportController;
 use App\Http\Controllers\PracticeQuestionManagementController;
@@ -69,12 +71,19 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::put('/users/{userId}', [UserController::class, 'update'])->whereUuid('userId')->name('users.update');
         Route::delete('/users/{userId}', [UserController::class, 'destroy'])->whereUuid('userId')->name('users.destroy');
         Route::patch('/users/{userId}/restore', [UserController::class, 'restore'])->whereUuid('userId')->name('users.restore');
+        Route::get('/users/roster', [EnrolledStudentImportController::class, 'index'])->name('users.roster.index');
+        Route::get('/users/roster/template', [EnrolledStudentImportController::class, 'template'])->name('users.roster.template');
+        Route::post('/users/roster/preview', [EnrolledStudentImportController::class, 'preview'])->middleware('throttle:10,1')->name('users.roster.preview');
+        Route::post('/users/roster/commit', [EnrolledStudentImportController::class, 'commit'])->name('users.roster.commit');
+        Route::delete('/users/roster/{enrolledStudent}', [EnrolledStudentImportController::class, 'destroy'])->whereUuid('enrolledStudent')->name('users.roster.destroy');
 
         // Cohort Management
         Route::resource('cohorts', CohortController::class)->except(['destroy']);
         Route::patch('/cohorts/{cohort}/post-test-window', [CohortController::class, 'updatePostTestWindow'])->name('cohorts.post-test-window');
         Route::patch('/cohorts/{cohort}/archive', [CohortController::class, 'archive'])->name('cohorts.archive');
         Route::patch('/cohorts/{cohort}/unarchive', [CohortController::class, 'unarchive'])->name('cohorts.unarchive');
+        Route::patch('/cohorts/{cohort}/class-code/regenerate', [CohortClassCodeController::class, 'regenerate'])->name('cohorts.class-code.regenerate');
+        Route::patch('/cohorts/{cohort}/class-code/toggle', [CohortClassCodeController::class, 'toggle'])->name('cohorts.class-code.toggle');
 
         // Audit History
         Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');

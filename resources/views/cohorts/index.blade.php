@@ -148,6 +148,7 @@
                                     </p>
                                 </div>
                             </div>
+                            <x-cohort-class-code-card :cohort="$myCohort" route-prefix="faculty.cohorts" />
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.5 text-xs text-ink-muted">

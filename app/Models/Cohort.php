@@ -22,6 +22,8 @@ class Cohort extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'class_code',
+        'class_code_enabled',
         'cohort_name',
         'academic_year',
         'target_phle_date',
@@ -35,6 +37,7 @@ class Cohort extends Model
         'post_test_opens_at' => 'datetime',
         'post_test_closes_at' => 'datetime',
         'archived_at' => 'datetime',
+        'class_code_enabled' => 'boolean',
     ];
 
     public function users(): HasMany

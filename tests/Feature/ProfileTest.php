@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\EnrolledStudent;
 use App\Models\StudentNameRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -157,6 +158,12 @@ test('email can be reused after account deletion', function () {
         ->assertRedirect(route('login'));
 
     $this->assertGuest();
+
+    EnrolledStudent::query()->create([
+        'student_id' => '22-QC00999',
+        'first_name' => 'New',
+        'last_name' => 'Student',
+    ]);
 
     $response = $this->post('/register', [
         'first_name' => 'New',

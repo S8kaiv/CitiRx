@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CohortClassCodeController;
 use App\Http\Controllers\CohortWorkspaceController;
 use App\Http\Controllers\Dean\ResearchFormReviewController;
 use App\Http\Controllers\Dean\WorkspaceController;
@@ -23,6 +24,8 @@ Route::middleware(['auth', 'verified', 'faculty'])
         Route::patch('/interventions/{intervention}/complete', [FacultyInterventionController::class, 'complete'])
             ->whereUuid('intervention')
             ->name('interventions.complete');
+        Route::patch('/cohorts/{cohort}/class-code/regenerate', [CohortClassCodeController::class, 'regenerate'])->whereUuid('cohort')->name('cohorts.class-code.regenerate');
+        Route::patch('/cohorts/{cohort}/class-code/toggle', [CohortClassCodeController::class, 'toggle'])->whereUuid('cohort')->name('cohorts.class-code.toggle');
     });
 
 Route::middleware(['auth', 'verified', 'dean'])
@@ -70,4 +73,6 @@ Route::middleware(['auth', 'verified', 'dean'])
         Route::get('/research-forms/{researchFormVersion}', [ResearchFormReviewController::class, 'show'])->whereUuid('researchFormVersion')->name('research-forms.show');
         Route::patch('/research-forms/{researchFormVersion}/approve', [ResearchFormReviewController::class, 'approve'])->whereUuid('researchFormVersion')->name('research-forms.approve');
         Route::patch('/research-forms/{researchFormVersion}/return', [ResearchFormReviewController::class, 'returnForRevision'])->whereUuid('researchFormVersion')->name('research-forms.return');
+        Route::patch('/cohorts/{cohort}/class-code/regenerate', [CohortClassCodeController::class, 'regenerate'])->whereUuid('cohort')->name('cohorts.class-code.regenerate');
+        Route::patch('/cohorts/{cohort}/class-code/toggle', [CohortClassCodeController::class, 'toggle'])->whereUuid('cohort')->name('cohorts.class-code.toggle');
     });

@@ -14,6 +14,7 @@
             'email',
             'password',
             'password_confirmation',
+            'class_code',
             'terms',
         ];
 
@@ -129,6 +130,16 @@
             :placeholder="__('Confirm your password')"
         />
 
+        <x-auth-field
+            id="class_code"
+            :label="__('Cohort class code')"
+            :hint="__('Optional. Enter the code shared by your faculty or dean (for example, RX-7K4M-9P). You can also join later from your dashboard.')"
+            :value="old('class_code')"
+            maxlength="16"
+            autocomplete="off"
+            placeholder="RX-7K4M-9P"
+            x-on:input="$el.value = $el.value.toUpperCase()"
+        />
         <div class="space-y-1.5">
             <label for="terms" class="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl px-1 pt-1">
                 <input

@@ -12,6 +12,10 @@
                         :href="route('admin.users.index', [...($filters['role'] === 'student' ? $filters : []), 'assign' => 1])">
                         Assign cohorts
                     </x-ui.button>
+
+                    <x-ui.button :href="route('admin.users.roster.index')">
+                        Bulk import students
+                    </x-ui.button>
                 @endif
             </x-slot:actions>
         </x-admin.page-header>
