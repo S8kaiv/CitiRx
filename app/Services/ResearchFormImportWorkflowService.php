@@ -19,7 +19,6 @@ class ResearchFormImportWorkflowService
 {
     public function __construct(
         protected ResearchFormVersionTargetService $targets,
-        protected PilotControlService $pilotControls,
         protected AdminAuditService $audit,
     ) {}
 
@@ -68,9 +67,6 @@ class ResearchFormImportWorkflowService
                      * Configuration cannot change after official
                      * collection has begun.
                      */
-                    $this->pilotControls
-                        ->assertResearchConfigurationMutable();
-
                     $version = ResearchFormVersion::query()
                         ->whereKey($versionId)
                         ->lockForUpdate()
@@ -235,9 +231,6 @@ class ResearchFormImportWorkflowService
                             'This preview expired. Upload the CSV again.',
                         );
                     }
-
-                    $this->pilotControls
-                        ->assertResearchConfigurationMutable();
 
                     $version = ResearchFormVersion::query()
                         ->whereKey(

@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\AssessmentSession;
 use App\Models\Cohort;
-use App\Models\PilotControl;
 use App\Models\Question;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -15,7 +15,6 @@ class AdminCohortService
     public function __construct(
         protected AdminAuditService $audit,
         protected ResearchFormService $researchForms,
-        protected PilotControlService $pilotControls,
     ) {}
 
     public function create(
@@ -110,9 +109,6 @@ class AdminCohortService
             $data,
             $reason,
         ): void {
-            $this->pilotControls
-                ->assertResearchConfigurationMutable();
-
             $cohort = Cohort::query()
                 ->lockForUpdate()
                 ->findOrFail($cohort->cohort_id);
@@ -126,6 +122,13 @@ class AdminCohortService
             $clearWindow = (bool) (
                 $data['clear_window'] ?? false
             );
+
+            if ($clearWindow && AssessmentSession::query()
+                ->where('research_phase', 'post_test')
+                ->whereHas('user', fn ($q) => $q->where('cohort_id', $cohort->cohort_id))
+                ->exists()) {
+                throw new LogicException('This cohort already has post-test attempts and its window cannot be cleared.');
+            }
 
             if ($clearWindow) {
                 $opensAt = null;
@@ -191,7 +194,6 @@ class AdminCohortService
             $cohort,
             $reason,
         ): void {
-            $pilot = PilotControl::query()->lockForUpdate()->sole();
             $cohort = Cohort::query()
                 ->lockForUpdate()
                 ->findOrFail($cohort->cohort_id);
@@ -203,12 +205,9 @@ class AdminCohortService
             }
 
             $status = $cohort->postTestWindowStatus();
-            if (
-                in_array($status, ['scheduled', 'open'], true)
-                && $pilot->officialCollectionHasStarted()
-            ) {
+            if ($status === 'open') {
                 throw new LogicException(
-                    'This cohort cannot be archived while its official post-test window is scheduled or open.',
+                    'This cohort cannot be archived while its post-test window is currently open.',
                 );
             }
 

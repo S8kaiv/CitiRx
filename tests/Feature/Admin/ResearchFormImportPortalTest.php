@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\AdminAuditLog;
-use App\Models\PilotControl;
 use App\Models\Question;
 use App\Models\ResearchFormImport;
 use App\Models\ResearchFormVersion;
@@ -289,24 +288,4 @@ it('disables locked question rows and refuses forged selection', function (): vo
     $this->post(route('admin.research-form-imports.commit', $import), ripCommitPayload($import))
         ->assertSessionHasErrors('selected_rows');
     expect($question->fresh()->question_text)->not->toBe(ripRow()['question_text']);
-});
-
-it('blocks previews after official collection starts', function (): void {
-    $admin = ripAdministrator();
-    $draft = ripDraft($admin);
-    PilotControl::query()->update(['official_collection_started_at' => now(), 'official_collection_started_by' => $admin->user_id]);
-    $this->actingAs($admin)->post(route('admin.research-form-imports.preview'), [
-        'import_type' => 'content', 'form_version_id' => $draft->form_version_id, 'csv' => ripCsv(),
-    ])->assertSessionHasErrors('csv');
-    expect(ResearchFormImport::query()->count())->toBe(0)
-        ->and(Storage::disk('local')->allFiles('research-form-imports'))->toBe([]);
-});
-
-it('blocks committing a preview after official collection starts', function (): void {
-    $admin = ripAdministrator();
-    $draft = ripDraft($admin);
-    $import = ripPreview($admin, $draft);
-    PilotControl::query()->update(['official_collection_started_at' => now(), 'official_collection_started_by' => $admin->user_id]);
-    $this->post(route('admin.research-form-imports.commit', $import), ripCommitPayload($import))->assertSessionHasErrors('csv');
-    expect($draft->questions()->where('question_text', ripRow()['question_text'])->count())->toBe(0);
 });

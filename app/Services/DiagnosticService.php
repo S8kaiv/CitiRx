@@ -24,7 +24,6 @@ class DiagnosticService
         protected LevelService $levels,
         protected ResearchFormService $researchForms,
         protected QuestionUsageService $questionUsage,
-        protected PilotControlService $pilotControls,
         protected DiagnosticMakeupService $makeups,
     ) {}
 
@@ -86,10 +85,7 @@ class DiagnosticService
                 return $existingSession;
             }
 
-            $usesMakeup = $this->pilotControls->diagnosticRequiresMakeup();
-            if ($usesMakeup && $this->makeups->activeExpiry($user) === null) {
-                throw new LogicException('The official diagnostic is not currently open.');
-            }
+            $usesMakeup = $this->makeups->activeExpiry($user) !== null;
 
             $formVersion = $this
                 ->researchForms

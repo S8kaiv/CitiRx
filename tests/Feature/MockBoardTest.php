@@ -3,7 +3,6 @@
 use App\Models\AssessmentResponse;
 use App\Models\AssessmentSession;
 use App\Models\Cohort;
-use App\Models\PilotControl;
 use App\Models\Question;
 use App\Models\ResponseTelemetryLog;
 use App\Models\RxVault;
@@ -58,6 +57,18 @@ function createMockBoardStudentFor(
 
     createMockBoardKnowledgeStatesFor($user);
 
+    if ($user->is_diagnostic_completed) {
+        AssessmentSession::query()->create([
+            'user_id' => $user->user_id,
+            'session_type' => 'practice',
+            'target_length' => 10,
+            'total_items' => 10,
+            'correct_items' => 8,
+            'started_at' => now()->subHours(2),
+            'completed_at' => now()->subHours(2)->addMinutes(5),
+        ]);
+    }
+
     return $user;
 }
 
@@ -75,14 +86,6 @@ beforeEach(function () {
         'citirx.research.post_test_form_version',
         'post_test_b_v1',
     );
-
-    /*
-     * These are Mock Board tests, so the official
-     * post-test must be open.
-     */
-    PilotControl::query()->update([
-        'phase' => PilotControl::PHASE_POST_TEST_OPEN,
-    ]);
 
     $this->seed([
         TierAndLevelSeeder::class,
@@ -188,7 +191,7 @@ it('requires a completed diagnostic before starting', function () {
             ),
         );
 
-    expect(AssessmentSession::query()->count())
+    expect(AssessmentSession::query()->where('session_type', 'mock_board')->count())
         ->toBe(0);
 });
 
@@ -213,6 +216,7 @@ it('requires the student to belong to a cohort', function () {
     expect(
         AssessmentSession::query()
             ->where('user_id', $student->user_id)
+            ->where('session_type', 'mock_board')
             ->count(),
     )->toBe(0);
 });

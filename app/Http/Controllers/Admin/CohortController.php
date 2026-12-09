@@ -10,7 +10,6 @@ use App\Http\Requests\Admin\UpdatePostTestWindowRequest;
 use App\Models\AdminAuditLog;
 use App\Models\AssessmentSession;
 use App\Models\Cohort;
-use App\Models\PilotControl;
 use App\Models\User;
 use App\Services\AdminCohortService;
 use Illuminate\Database\Eloquent\Builder;
@@ -224,9 +223,7 @@ class CohortController extends Controller
 
             'rosterSearch' => $rosterSearch,
 
-            'collectionStarted' => PilotControl::query()
-                ->whereNotNull('official_collection_started_at')
-                ->exists(),
+            'collectionStarted' => false,
 
             'students' => $cohort->students()
                 ->withExists([
