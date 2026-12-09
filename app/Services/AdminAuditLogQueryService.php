@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\AdminAuditLog;
 use App\Models\Cohort;
 use App\Models\MicroPearl;
-use App\Models\PilotControl;
 use App\Models\Question;
 use App\Models\ResearchFormVersion;
 use App\Models\ResearchParticipant;
@@ -22,7 +21,7 @@ class AdminAuditLogQueryService
         Question::class => 'Question',
         ResearchFormVersion::class => 'Research form version',
         ResearchParticipant::class => 'Research participant',
-        PilotControl::class => 'Pilot control',
+        'App\\Models\\PilotControl' => 'Pilot control',
         MicroPearl::class => 'Micro Pearl',
     ];
 
@@ -200,15 +199,6 @@ class AdminAuditLogQueryService
             ResearchFormVersion::query(),
             'form_version_id',
             route('admin.research-forms.index'),
-            $links,
-        );
-
-        $this->mapStaticLinks(
-            $logs,
-            PilotControl::class,
-            PilotControl::query(),
-            'pilot_control_id',
-            route('admin.pilot.index'),
             $links,
         );
 

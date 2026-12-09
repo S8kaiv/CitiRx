@@ -510,13 +510,6 @@
                                 )"
                             />
 
-                            <x-admin.nav-link
-                                :href="route('admin.pilot.index')"
-                                label="Pilot Controls"
-                                icon="pilot"
-                                :active="request()->routeIs('admin.pilot.*')"
-                            />
-
                             <div class="admin-nav-group-label">
                                 System
                             </div>
@@ -724,13 +717,6 @@
                             'admin.research-form-imports.*',
                             'research-editor.*',
                         )"
-                    />
-
-                    <x-admin.mobile-link
-                        :href="route('admin.pilot.index')"
-                        label="Pilot"
-                        icon="pilot"
-                        :active="request()->routeIs('admin.pilot.*')"
                     />
 
                     <div

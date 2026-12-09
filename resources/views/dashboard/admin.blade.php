@@ -6,9 +6,7 @@
                     System health
                 </x-ui.button>
 
-                <x-ui.button :href="route('admin.pilot.index')">
-                    Pilot controls
-                </x-ui.button>
+                <x-ui.button :href="route('admin.cohorts.index')">Manage cohorts</x-ui.button>
             </x-slot:actions>
         </x-admin.page-header>
     </x-slot>

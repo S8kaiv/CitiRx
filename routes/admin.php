@@ -3,7 +3,6 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CohortController;
 use App\Http\Controllers\Admin\EnrolledStudentImportController;
-use App\Http\Controllers\Admin\PilotControlController;
 use App\Http\Controllers\Admin\QuestionController;
 use App\Http\Controllers\Admin\ResearchAnalyticsController;
 use App\Http\Controllers\Admin\ResearchFormController;
@@ -47,11 +46,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('/research-forms/imports/{researchFormImport}/commit', [ResearchFormImportController::class, 'commit'])->whereUuid('researchFormImport')->name('research-form-imports.commit');
         Route::delete('/research-forms/imports/{researchFormImport}', [ResearchFormImportController::class, 'destroy'])->whereUuid('researchFormImport')->name('research-form-imports.destroy');
 
-        // Research Analytics, Pilot, System Health
+        // Research Analytics, System Health
         Route::get('/research-analytics', [ResearchAnalyticsController::class, 'index'])->name('research-analytics.index');
         Route::get('/research-analytics/export', [ResearchAnalyticsController::class, 'export'])->name('research-analytics.export');
-        Route::get('/pilot', [PilotControlController::class, 'index'])->name('pilot.index');
-        Route::patch('/pilot/settings', [PilotControlController::class, 'update'])->name('pilot.update');
         Route::get('/system-health', [SystemHealthController::class, 'index'])->name('system-health.index');
         Route::view('/ui-style-guide', 'admin.style-guide')->name('style-guide');
 
