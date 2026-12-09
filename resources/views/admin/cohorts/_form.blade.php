@@ -54,12 +54,19 @@
         @enderror
     </div>
 
+    @php
+        $todayManila = now('Asia/Manila')->toDateString();
+        $minTargetDate = (! $editing || ! $targetPhleDate || $targetPhleDate >= $todayManila)
+            ? $todayManila
+            : null;
+    @endphp
+
     <x-ui.field
         name="target_phle_date"
         label="Target PhLE date"
         type="date"
         :value="$targetPhleDate"
-        :min="$editing ? null : now('Asia/Manila')->toDateString()"
+        :min="$minTargetDate"
         hint="Optional. This is the expected licensure examination date."
     />
 

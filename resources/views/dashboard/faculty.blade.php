@@ -15,6 +15,9 @@
                     >
                         History ({{ $interventionCounts['open'] }} open)
                     </x-ui.button>
+                    <x-ui.button variant="secondary" :href="route('faculty.reports.student-analysis')">
+                        Export Analysis (.xlsx)
+                    </x-ui.button>
                 </x-slot:actions>
             @endif
         </x-faculty.page-header>
@@ -51,6 +54,7 @@
                 'readinessLabel' => $student['predicted_readiness_pct'] !== null
                     ? number_format($student['predicted_readiness_pct'], 1).'%'
                     : 'Not yet taken',
+                'showUrl' => route('faculty.students.show', $student['user_id']),
                 'search' => strtolower($student['name'].' '.($student['student_id'] ?? '')),
             ];
         })->values();
@@ -363,7 +367,7 @@
                                         >
                                             <div class="min-w-0 flex-1">
                                                 <div class="flex flex-wrap items-center gap-2">
-                                                    <p class="font-semibold text-ink" x-text="row.name"></p>
+                                                    <a :href="row.showUrl" class="font-semibold text-ink underline-offset-2 hover:text-primary-ink hover:underline" x-text="row.name"></a>
                                                     <span
                                                         x-show="row.isCompleted"
                                                         class="inline-flex items-center rounded-full bg-danger-tint px-2.5 py-0.5 text-xs font-bold text-danger-ink"
@@ -845,7 +849,7 @@
                         </p>
                     </div>
 
-                    <div class="mt-4 grid gap-3 md:grid-cols-2">
+                    <div class="mt-4 grid items-start gap-3 md:grid-cols-2">
                         @foreach ($domainMastery as $domain)
                             @php
                                 $pct = $domain['avg_mastery_pct'];
@@ -857,39 +861,72 @@
                                     default => 'bg-danger-strong',
                                 };
                             @endphp
-                            <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2/40 p-3.5">
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex items-baseline justify-between gap-2">
-                                        <p class="truncate text-sm font-bold text-ink" title="Domain {{ $domain['domain_number'] }} — {{ $domain['domain_name'] }}">
-                                            Domain {{ $domain['domain_number'] }}
-                                            <span class="font-normal text-ink-muted">— {{ $domain['domain_name'] }}</span>
-                                        </p>
-                                        <span class="shrink-0 font-display text-sm font-extrabold tabular-nums text-ink">
-                                            {{ $pct !== null ? number_format($pct, 1).'%' : '—' }}
-                                        </span>
+                            <div x-data="{ open: false }" class="rounded-xl border border-line bg-surface-2/40 p-3.5">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-baseline justify-between gap-2">
+                                            <p class="truncate text-sm font-bold text-ink" title="Domain {{ $domain['domain_number'] }} — {{ $domain['domain_name'] }}">
+                                                Domain {{ $domain['domain_number'] }}
+                                                <span class="font-normal text-ink-muted">— {{ $domain['domain_name'] }}</span>
+                                            </p>
+                                            <span class="shrink-0 font-display text-sm font-extrabold tabular-nums text-ink">
+                                                {{ $pct !== null ? number_format($pct, 1).'%' : '—' }}
+                                            </span>
+                                        </div>
+
+                                        <div class="mt-2 flex items-center gap-3">
+                                            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+                                                <div
+                                                    class="h-full rounded-full {{ $barColor }}"
+                                                    style="width: {{ $pct !== null ? min(100, max(0, $pct)) : 0 }}%"
+                                                ></div>
+                                            </div>
+                                            <span class="shrink-0 text-[11px] tabular-nums text-ink-muted">
+                                                {{ $domain['student_count'] }} {{ \Illuminate\Support\Str::plural('student', $domain['student_count']) }}
+                                            </span>
+                                        </div>
                                     </div>
 
-                                    <div class="mt-2 flex items-center gap-3">
-                                        <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
-                                            <div
-                                                class="h-full rounded-full {{ $barColor }}"
-                                                style="width: {{ $pct !== null ? min(100, max(0, $pct)) : 0 }}%"
-                                            ></div>
-                                        </div>
-                                        <span class="shrink-0 text-[11px] tabular-nums text-ink-muted">
-                                            {{ $domain['student_count'] }} {{ \Illuminate\Support\Str::plural('student', $domain['student_count']) }}
-                                        </span>
-                                    </div>
+                                    <button
+                                        type="button"
+                                        x-on:click="pickDomain(@js($domain['domain_id']))"
+                                        class="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-line bg-surface px-3 text-xs font-bold text-ink-muted transition-colors duration-150 ease-out hover:border-primary-ink/50 hover:bg-primary-tint hover:text-primary-ink active:scale-[0.97] motion-reduce:transition-none"
+                                        aria-label="Focus support on Domain {{ $domain['domain_number'] }}"
+                                    >
+                                        Focus
+                                    </button>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    x-on:click="pickDomain(@js($domain['domain_id']))"
-                                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-line bg-surface px-3 text-xs font-bold text-ink-muted transition-colors duration-150 ease-out hover:border-primary-ink/50 hover:bg-primary-tint hover:text-primary-ink active:scale-[0.97] motion-reduce:transition-none"
-                                    aria-label="Focus support on Domain {{ $domain['domain_number'] }}"
-                                >
-                                    Focus
-                                </button>
+                                @if (! empty($domain['competencies']))
+                                    <div class="mt-2.5 border-t border-line/60 pt-2">
+                                        <button
+                                            type="button"
+                                            @click="open = !open"
+                                            :aria-expanded="open"
+                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-primary-ink hover:underline"
+                                        >
+                                            <span>Sub-topics ({{ count($domain['competencies']) }})</span>
+                                            <span aria-hidden="true" class="inline-block transition-transform duration-150" :class="open ? 'rotate-180' : ''">▾</span>
+                                        </button>
+
+                                        <div x-show="open" x-cloak class="mt-2 space-y-1.5 rounded-xl border border-line bg-surface p-2.5">
+                                            @foreach ($domain['competencies'] as $comp)
+                                                @php
+                                                    $cpct = $comp['avg_mastery_pct'];
+                                                @endphp
+                                                <div class="flex items-center justify-between gap-2 text-xs">
+                                                    <span class="min-w-0 truncate text-ink" title="{{ $comp['title'] }}">
+                                                        <span class="font-mono text-[10px] font-bold text-primary-ink">{{ $comp['code'] }}</span>
+                                                        {{ $comp['title'] }}
+                                                    </span>
+                                                    <span class="shrink-0 font-mono text-[11px] font-bold tabular-nums {{ $cpct !== null && $cpct < 50 ? 'text-danger-ink' : 'text-ink' }}">
+                                                        {{ $cpct !== null ? number_format($cpct, 1).'%' : '—' }}
+                                                    </span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -981,7 +1018,12 @@
                             <li class="space-y-3 p-4">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
-                                        <p class="font-semibold text-ink">{{ $fullName }}</p>
+                                        <a
+                                            href="{{ route('faculty.students.show', $student) }}"
+                                            class="font-semibold text-ink underline-offset-2 hover:text-primary-ink hover:underline"
+                                        >
+                                            {{ $fullName }}
+                                        </a>
                                         <p class="mt-0.5 text-xs text-ink-muted">
                                             ID: {{ $student->student_id ?? 'Not assigned' }}
                                         </p>
@@ -998,18 +1040,26 @@
                                         {{ $student->is_diagnostic_completed ? 'Complete' : 'Pending' }}
                                     </x-ui.badge>
 
-                                    <button
-                                        type="button"
-                                        x-on:click="pickStudent(
-                                            @js($student->user_id),
-                                            @js($fullName),
-                                            @js($student->first_name),
-                                            @js($student->student_id ?? 'No ID')
-                                        )"
-                                        class="inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-bold text-primary-ink transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none"
-                                    >
-                                        Select
-                                    </button>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a
+                                            href="{{ route('faculty.students.show', $student) }}"
+                                            class="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3 text-xs font-bold text-ink transition-colors duration-150 ease-out hover:border-primary-ink/50 hover:text-primary-ink active:scale-[0.97] motion-reduce:transition-none"
+                                        >
+                                            View mastery
+                                        </a>
+                                        <button
+                                            type="button"
+                                            x-on:click="pickStudent(
+                                                @js($student->user_id),
+                                                @js($fullName),
+                                                @js($student->first_name),
+                                                @js($student->student_id ?? 'No ID')
+                                            )"
+                                            class="inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-bold text-primary-ink transition-colors duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none"
+                                        >
+                                            Select
+                                        </button>
+                                    </div>
                                 </div>
                             </li>
                         @empty
@@ -1043,7 +1093,9 @@
                                     @endphp
                                     <tr>
                                         <td class="px-6 py-3.5 font-semibold text-ink">
-                                            {{ $fullName }}
+                                            <a href="{{ route('faculty.students.show', $student) }}" class="underline-offset-2 hover:text-primary-ink hover:underline">
+                                                {{ $fullName }}
+                                            </a>
                                         </td>
 
                                         <td class="px-4 py-3.5 text-ink-muted">
@@ -1063,18 +1115,23 @@
                                         </td>
 
                                         <td class="px-6 py-3.5 text-right">
-                                            <button
-                                                type="button"
-                                                x-on:click="pickStudent(
-                                                    @js($student->user_id),
-                                                    @js($fullName),
-                                                    @js($student->first_name),
-                                                    @js($student->student_id ?? 'No ID')
-                                                )"
-                                                class="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-primary-ink transition-colors duration-150 ease-out hover:border-primary-ink/50 hover:bg-primary-tint active:scale-[0.97] motion-reduce:transition-none"
-                                            >
-                                                Select
-                                            </button>
+                                            <div class="inline-flex items-center justify-end gap-2">
+                                                <a href="{{ route('faculty.students.show', $student) }}" class="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3 text-xs font-bold text-ink transition-colors duration-150 ease-out hover:border-primary-ink/50 hover:text-primary-ink active:scale-[0.97] motion-reduce:transition-none">
+                                                    View mastery
+                                                </a>
+                                                <button
+                                                    type="button"
+                                                    x-on:click="pickStudent(
+                                                        @js($student->user_id),
+                                                        @js($fullName),
+                                                        @js($student->first_name),
+                                                        @js($student->student_id ?? 'No ID')
+                                                    )"
+                                                    class="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-primary-ink transition-colors duration-150 ease-out hover:border-primary-ink/50 hover:bg-primary-tint active:scale-[0.97] motion-reduce:transition-none"
+                                                >
+                                                    Select
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 @empty

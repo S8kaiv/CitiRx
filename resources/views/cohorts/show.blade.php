@@ -60,6 +60,10 @@
             <x-ui.alert variant="success">{{ session('status') }}</x-ui.alert>
         @endif
 
+        @if ($isDean && session('error'))
+            <x-ui.alert variant="danger">{{ session('error') }}</x-ui.alert>
+        @endif
+
         {{-- Top 2-Column Summary: Cohort Details & Schedule (Left) + Assigned Faculty (Right) --}}
         <section class="grid gap-6 lg:grid-cols-12 lg:items-stretch" aria-label="Cohort overview">
             <x-ui.card class="flex flex-col justify-between space-y-5 lg:col-span-8">
@@ -124,11 +128,80 @@
                             to {{ $cohort->post_test_closes_at->copy()->timezone('Asia/Manila')->format('M j, Y g:i A') }} (Asia/Manila).
                         </p>
                     @endif
+
+                    @if ($isDean && ! $cohort->archived_at)
+                        <details class="rounded-xl border border-line bg-surface-2/40 p-4" @if ($errors->hasAny(['post_test_opens_at', 'post_test_closes_at', 'reason'])) open @endif>
+                            <summary class="cursor-pointer select-none font-display text-sm font-extrabold text-ink">
+                                {{ $cohort->post_test_opens_at ? 'Edit Mock Board (Form B) schedule' : 'Schedule Mock Board (Form B) window' }} ▾
+                            </summary>
+
+                            <form method="POST" action="{{ route('dean.cohorts.post-test-window', $cohort) }}" class="mt-4 space-y-3">
+                                @csrf
+                                @method('PATCH')
+
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <x-ui.field
+                                        name="post_test_opens_at"
+                                        type="datetime-local"
+                                        label="Opens at ({{ config('app.timezone') }})"
+                                        :value="old('post_test_opens_at', $cohort->post_test_opens_at?->format('Y-m-d\TH:i'))"
+                                        required
+                                    />
+                                    <x-ui.field
+                                        name="post_test_closes_at"
+                                        type="datetime-local"
+                                        label="Closes at ({{ config('app.timezone') }})"
+                                        :value="old('post_test_closes_at', $cohort->post_test_closes_at?->format('Y-m-d\TH:i'))"
+                                        required
+                                    />
+                                </div>
+
+                                <x-ui.field
+                                    name="reason"
+                                    type="textarea"
+                                    label="Reason"
+                                    :rows="2"
+                                    minlength="5"
+                                    maxlength="500"
+                                    placeholder="Example: Approved BS Pharmacy Batch 2027 mock board exam schedule."
+                                    required
+                                />
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <x-ui.button type="submit">Save schedule</x-ui.button>
+                                </div>
+                            </form>
+
+                            @if ($cohort->post_test_opens_at || $cohort->post_test_closes_at)
+                                <form
+                                    method="POST"
+                                    action="{{ route('dean.cohorts.post-test-window', $cohort) }}"
+                                    data-confirm="Clear the Mock Board (Form B) schedule for this cohort?"
+                                    class="mt-4 space-y-3 border-t border-line pt-4"
+                                >
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="clear_window" value="1">
+                                    <x-ui.field
+                                        name="reason"
+                                        id="dean-clear-window-reason"
+                                        type="textarea"
+                                        label="Reason for clearing"
+                                        :rows="2"
+                                        minlength="5"
+                                        maxlength="500"
+                                        required
+                                    />
+                                    <x-ui.button type="submit" variant="danger">Clear schedule</x-ui.button>
+                                </form>
+                            @endif
+                        </details>
+                    @endif
                 </div>
 
                 <p class="border-t border-line pt-3.5 text-xs text-ink-muted">
                     @if ($isDean)
-                        Use <strong>Assign students</strong> to manage cohort membership. Assessment-window controls remain administrator-only.
+                        Use <strong>Assign students</strong> to manage cohort membership. Use the Mock Board schedule panel above to set or clear Form B access.
                     @else
                         Cohort membership and assessment schedules are managed by administrators.
                     @endif
@@ -240,7 +313,7 @@
                     <li class="space-y-3 p-4">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <p class="break-words font-semibold text-ink">{{ $student->fullName() }}</p>
+                                <a href="{{ $isDean ? route('dean.students.show', $student) : route('faculty.students.show', $student) }}" class="break-words font-semibold text-ink underline-offset-2 hover:text-primary-ink hover:underline"> {{ $student->fullName() }} </a>
                                 <p class="mt-0.5 text-xs text-ink-muted">
                                     Student ID: {{ $student->student_id ?? 'Not assigned' }}
                                 </p>
@@ -266,13 +339,22 @@
                                     View student
                                 </x-ui.button>
                             @else
-                                <x-ui.button
-                                    variant="secondary"
-                                    :href="route('faculty.dashboard', ['student' => $student->user_id]).'#assign-intervention'"
-                                    :aria-label="'Send support to '.$student->fullName()"
-                                >
-                                    Send support
-                                </x-ui.button>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <x-ui.button
+                                        variant="secondary"
+                                        :href="route('faculty.students.show', $student)"
+                                        :aria-label="'View mastery for '.$student->fullName()"
+                                    >
+                                        View mastery
+                                    </x-ui.button>
+                                    <x-ui.button
+                                        variant="secondary"
+                                        :href="route('faculty.dashboard', ['student' => $student->user_id]).'#assign-intervention'"
+                                        :aria-label="'Send support to '.$student->fullName()"
+                                    >
+                                        Send support
+                                    </x-ui.button>
+                                </div>
                             @endif
                         </div>
                     </li>
@@ -304,7 +386,9 @@
                         @forelse ($students as $student)
                             <tr>
                                 <td class="px-6 py-3.5 font-semibold text-ink">
-                                    {{ $student->fullName() }}
+                                    <a href="{{ $isDean ? route('dean.students.show', $student) : route('faculty.students.show', $student) }}" class="underline-offset-2 hover:text-primary-ink hover:underline">
+                                        {{ $student->fullName() }}
+                                    </a>
                                 </td>
 
                                 <td class="px-4 py-3.5 text-ink-muted">
@@ -333,13 +417,22 @@
                                             View student
                                         </x-ui.button>
                                     @else
-                                        <x-ui.button
-                                            variant="secondary"
-                                            :href="route('faculty.dashboard', ['student' => $student->user_id]).'#assign-intervention'"
-                                            :aria-label="'Send support to '.$student->fullName()"
-                                        >
-                                            Send support
-                                        </x-ui.button>
+                                        <div class="inline-flex items-center justify-end gap-2">
+                                            <x-ui.button
+                                                variant="secondary"
+                                                :href="route('faculty.students.show', $student)"
+                                                :aria-label="'View mastery for '.$student->fullName()"
+                                            >
+                                                View mastery
+                                            </x-ui.button>
+                                            <x-ui.button
+                                                variant="secondary"
+                                                :href="route('faculty.dashboard', ['student' => $student->user_id]).'#assign-intervention'"
+                                                :aria-label="'Send support to '.$student->fullName()"
+                                            >
+                                                Send support
+                                            </x-ui.button>
+                                        </div>
                                     @endif
                                 </td>
                             </tr>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Dean\AssignCohortRequest;
 use App\Http\Requests\Dean\StoreCohortRequest;
+use App\Http\Requests\Dean\UpdatePostTestWindowRequest;
 use App\Models\Cohort;
 use App\Models\User;
 use App\Services\AdminCohortService;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use LogicException;
+use RuntimeException;
 
 class CohortWorkspaceController extends Controller
 {
@@ -59,6 +62,30 @@ class CohortWorkspaceController extends Controller
         $count = $users->assignCohort($request->user(), $data['student_ids'], $data['cohort_id'], $data['original_cohorts']);
 
         return back()->with('status', "{$count} students moved to the selected cohort.");
+    }
+
+    public function updatePostTestWindow(
+        UpdatePostTestWindowRequest $request,
+        Cohort $cohort,
+        AdminCohortService $cohorts,
+    ): RedirectResponse {
+        try {
+            $cohorts->updatePostTestWindow(
+                $request->user(),
+                $cohort,
+                $request->validated(),
+                $request->validated('reason'),
+            );
+        } catch (LogicException|RuntimeException $exception) {
+            return back()->withInput()->with('error', $exception->getMessage());
+        }
+
+        return back()->with(
+            'status',
+            $request->boolean('clear_window')
+                ? 'Post-test schedule cleared.'
+                : 'Post-test schedule updated.',
+        );
     }
 
     public function index(Request $request): View

@@ -168,22 +168,55 @@
                                     default => 'bg-danger-strong',
                                 };
                             @endphp
-                            <div class="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0">
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex items-baseline justify-between gap-2">
-                                        <p class="truncate text-sm font-bold text-ink" title="Domain {{ $domain['domain_number'] }} — {{ $domain['domain_name'] }}">
-                                            Domain {{ $domain['domain_number'] }} <span class="font-normal text-ink-muted">— {{ $domain['domain_name'] }}</span>
-                                        </p>
-                                        <span class="shrink-0 font-display text-sm font-extrabold tabular-nums text-ink">{{ $pct !== null ? number_format($pct, 1).'%' : '—' }}</span>
-                                    </div>
-                                    <div class="mt-1.5 flex items-center gap-3">
-                                        <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
-                                            <div class="h-full rounded-full {{ $barColor }}" style="width: {{ $pct !== null ? min(100, max(0, $pct)) : 0 }}%"></div>
+                            <div x-data="{ open: false }" class="py-3 first:pt-1 last:pb-0">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-baseline justify-between gap-2">
+                                            <p class="truncate text-sm font-bold text-ink" title="Domain {{ $domain['domain_number'] }} — {{ $domain['domain_name'] }}">
+                                                Domain {{ $domain['domain_number'] }} <span class="font-normal text-ink-muted">— {{ $domain['domain_name'] }}</span>
+                                            </p>
+                                            <span class="shrink-0 font-display text-sm font-extrabold tabular-nums text-ink">{{ $pct !== null ? number_format($pct, 1).'%' : '—' }}</span>
                                         </div>
-                                        <span class="shrink-0 text-[11px] tabular-nums text-ink-muted">{{ number_format($domain['student_count']) }} {{ \Illuminate\Support\Str::plural('student', $domain['student_count']) }}</span>
+                                        <div class="mt-1.5 flex items-center gap-3">
+                                            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+                                                <div class="h-full rounded-full {{ $barColor }}" style="width: {{ $pct !== null ? min(100, max(0, $pct)) : 0 }}%"></div>
+                                            </div>
+                                            <span class="shrink-0 text-[11px] tabular-nums text-ink-muted">{{ number_format($domain['student_count']) }} {{ \Illuminate\Support\Str::plural('student', $domain['student_count']) }}</span>
+                                        </div>
                                     </div>
+                                    <button type="button" x-on:click="pickDomain(@js($domain['domain_id']))" class="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-line bg-surface px-3 text-xs font-bold text-ink-muted hover:border-primary-ink/50 hover:bg-primary-tint hover:text-primary-ink">Focus</button>
                                 </div>
-                                <button type="button" x-on:click="pickDomain(@js($domain['domain_id']))" class="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-line bg-surface px-3 text-xs font-bold text-ink-muted hover:border-primary-ink/50 hover:bg-primary-tint hover:text-primary-ink">Focus</button>
+
+                                @if (! empty($domain['competencies']))
+                                    <div class="mt-2">
+                                        <button
+                                            type="button"
+                                            @click="open = !open"
+                                            :aria-expanded="open"
+                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-primary-ink hover:underline"
+                                        >
+                                            <span>Sub-topics ({{ count($domain['competencies']) }})</span>
+                                            <span aria-hidden="true" class="inline-block transition-transform duration-150" :class="open ? 'rotate-180' : ''">▾</span>
+                                        </button>
+
+                                        <div x-show="open" x-cloak class="mt-2 space-y-1.5 rounded-xl border border-line bg-surface-2/60 p-3">
+                                            @foreach ($domain['competencies'] as $comp)
+                                                @php
+                                                    $cpct = $comp['avg_mastery_pct'];
+                                                @endphp
+                                                <div class="flex items-center justify-between gap-2 text-xs">
+                                                    <span class="min-w-0 truncate text-ink" title="{{ $comp['title'] }}">
+                                                        <span class="font-mono text-[10px] font-bold text-primary-ink">{{ $comp['code'] }}</span>
+                                                        {{ $comp['title'] }}
+                                                    </span>
+                                                    <span class="shrink-0 font-mono text-[11px] font-bold tabular-nums {{ $cpct !== null && $cpct < 50 ? 'text-danger-ink' : 'text-ink' }}">
+                                                        {{ $cpct !== null ? number_format($cpct, 1).'%' : '—' }}
+                                                    </span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
                     </div>

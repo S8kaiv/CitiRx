@@ -42,6 +42,14 @@ class UpdateCohortRequest extends AdminRequest
             'target_phle_date' => [
                 'nullable',
                 'date',
+                function (string $attribute, mixed $value, \Closure $fail) use ($cohort): void {
+                    $existing = $cohort->target_phle_date?->format('Y-m-d');
+                    $today = now('Asia/Manila')->toDateString();
+
+                    if ($value !== null && $value !== $existing && $value < $today) {
+                        $fail('Target PhLE date cannot be in the past.');
+                    }
+                },
             ],
         ];
     }

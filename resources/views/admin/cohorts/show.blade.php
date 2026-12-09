@@ -146,9 +146,8 @@
                         </dl>
 
                         <p class="text-xs text-ink-muted">
-                            Times in {{ config('app.timezone') }}. Form B also requires the study-wide Post Test Open phase.
+                            Times in {{ config('app.timezone') }}. Students unlock Form B during this window after completing Form A and at least one Adaptive Practice session.
                         </p>
-
                         @if ($isArchived)
                             <p class="text-sm text-ink-muted">Archived cohort schedules are read-only.</p>
                         @elseif ($collectionStarted)
