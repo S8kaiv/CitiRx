@@ -38,6 +38,8 @@ class EnrolledStudentImportController extends Controller
             ->withQueryString();
 
         return view('admin.users.roster', [
+            'isDean' => $request->user()?->role === 'dean',
+            'routePrefix' => $this->routePrefix($request),
             'cohorts' => Cohort::query()->active()->orderByDesc('academic_year')->orderBy('cohort_name')->get(),
             'roster' => $roster,
             'totalRoster' => EnrolledStudent::query()->count(),
@@ -74,7 +76,7 @@ class EnrolledStudentImportController extends Controller
         $token = (string) Str::uuid();
         $request->session()->put("roster_preview_{$token}", $result);
 
-        return redirect()->route('admin.users.roster.index', ['preview' => $token]);
+        return redirect()->route($this->routePrefix($request).'.index', ['preview' => $token]);
     }
 
     public function commit(Request $request, EnrolledStudentImportService $importer): RedirectResponse
@@ -85,17 +87,18 @@ class EnrolledStudentImportController extends Controller
 
         $sessionKey = "roster_preview_{$validated['preview_token']}";
         $preview = $request->session()->pull($sessionKey);
+        $indexRoute = $this->routePrefix($request).'.index';
 
         if (! is_array($preview) || empty($preview['valid_rows'])) {
             return redirect()
-                ->route('admin.users.roster.index')
+                ->route($indexRoute)
                 ->with('error', 'That import preview expired or had no valid rows. Please upload the file again.');
         }
 
         $count = $importer->commit($request->user(), $preview['valid_rows']);
 
         return redirect()
-            ->route('admin.users.roster.index')
+            ->route($indexRoute)
             ->with('status', "{$count} official ".Str::plural('student', $count).' added to the roster. Students can now register using their Student Number and name.');
     }
 
@@ -108,5 +111,10 @@ class EnrolledStudentImportController extends Controller
         $enrolledStudent->delete();
 
         return back()->with('status', "Removed {$enrolledStudent->student_id} from the official roster.");
+    }
+
+    private function routePrefix(Request $request): string
+    {
+        return $request->user()?->role === 'dean' ? 'dean.roster' : 'admin.users.roster';
     }
 }

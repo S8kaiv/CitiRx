@@ -1,15 +1,28 @@
 <x-app-layout surface="admin">
     <x-slot name="header">
-        <x-admin.page-header title="Official Student Roster">
-            <x-slot:actions>
-                <x-ui.button variant="secondary" :href="route('admin.users.index')">
-                    Back to users
-                </x-ui.button>
-                <x-ui.button variant="secondary" :href="route('admin.users.roster.template')">
-                    Download Excel Template (.xlsx)
-                </x-ui.button>
-            </x-slot:actions>
-        </x-admin.page-header>
+        @if ($isDean)
+            <x-ui.page-header title="Official Student Roster">
+                <x-slot:actions>
+                    <x-ui.button variant="secondary" :href="route('dean.cohorts.index')">
+                        Back to cohorts
+                    </x-ui.button>
+                    <x-ui.button variant="secondary" :href="route($routePrefix.'.template')">
+                        Download Excel Template (.xlsx)
+                    </x-ui.button>
+                </x-slot:actions>
+            </x-ui.page-header>
+        @else
+            <x-admin.page-header title="Official Student Roster">
+                <x-slot:actions>
+                    <x-ui.button variant="secondary" :href="route('admin.users.index')">
+                        Back to users
+                    </x-ui.button>
+                    <x-ui.button variant="secondary" :href="route($routePrefix.'.template')">
+                        Download Excel Template (.xlsx)
+                    </x-ui.button>
+                </x-slot:actions>
+            </x-admin.page-header>
+        @endif
     </x-slot>
 
     <div class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
@@ -35,7 +48,7 @@
 
                 <form
                     method="POST"
-                    action="{{ route('admin.users.roster.preview') }}"
+                    action="{{ route($routePrefix.'.preview') }}"
                     enctype="multipart/form-data"
                     class="flex flex-col gap-4"
                 >
@@ -76,7 +89,7 @@
                     <div class="flex flex-wrap items-center gap-3 pt-1">
                         <x-ui.button type="submit">Preview Upload</x-ui.button>
                         <a
-                            href="{{ route('admin.users.roster.template') }}"
+                            href="{{ route($routePrefix.'.template') }}"
                             class="text-xs font-bold text-primary-ink underline-offset-4 hover:underline"
                         >
                             Need the template? Download .xlsx →
@@ -126,7 +139,7 @@
                     </div>
 
                     @if (count($preview['valid_rows']) > 0)
-                        <form method="POST" action="{{ route('admin.users.roster.commit') }}">
+                        <form method="POST" action="{{ route($routePrefix.'.commit') }}">
                             @csrf
                             <input type="hidden" name="preview_token" value="{{ $previewToken }}">
                             <x-ui.button type="submit">
@@ -184,7 +197,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="font-display text-lg font-extrabold text-ink">Uploaded Roster</h2>
 
-                <form method="GET" action="{{ route('admin.users.roster.index') }}" class="flex flex-wrap items-center gap-2">
+                <form method="GET" action="{{ route($routePrefix.'.index') }}" class="flex flex-wrap items-center gap-2">
                     <input
                         type="search"
                         name="q"
@@ -234,7 +247,7 @@
                                         @if (! $entry->isClaimed())
                                             <form
                                                 method="POST"
-                                                action="{{ route('admin.users.roster.destroy', $entry) }}"
+                                                action="{{ route($routePrefix.'.destroy', $entry) }}"
                                                 onsubmit="return confirm('Remove {{ $entry->student_id }} from the official roster?');"
                                                 class="inline"
                                             >
