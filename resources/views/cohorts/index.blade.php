@@ -23,6 +23,9 @@
         @else
             <x-ui.page-header title="Cohorts">
                 <x-slot:actions>
+                    <x-ui.button variant="secondary" :href="route('dean.roster.index')">
+                        Official roster
+                    </x-ui.button>
                     <x-ui.button variant="secondary" :href="route('dean.cohorts.assignments')">
                         Assign students
                     </x-ui.button>

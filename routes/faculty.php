@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\EnrolledStudentImportController;
 use App\Http\Controllers\CohortClassCodeController;
 use App\Http\Controllers\CohortWorkspaceController;
 use App\Http\Controllers\Dean\ResearchFormReviewController;
@@ -88,6 +89,13 @@ Route::middleware(['auth', 'verified', 'dean'])
         Route::patch('/cohorts/{cohort}/post-test-window', [CohortWorkspaceController::class, 'updatePostTestWindow'])
             ->whereUuid('cohort')
             ->name('cohorts.post-test-window');
+        Route::prefix('roster')->name('roster.')->controller(EnrolledStudentImportController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('/template', 'template')->name('template');
+            Route::post('/preview', 'preview')->middleware('throttle:10,1')->name('preview');
+            Route::post('/commit', 'commit')->name('commit');
+            Route::delete('/{enrolledStudent}', 'destroy')->whereUuid('enrolledStudent')->name('destroy');
+        });
         Route::get('/item-analysis', [ItemAnalysisController::class, 'index'])->name('item-analysis.index');
         Route::get('/item-analysis/export', [ItemAnalysisController::class, 'export'])->name('item-analysis.export');
     });
