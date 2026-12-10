@@ -11,14 +11,13 @@ use Illuminate\Validation\ValidationException;
 
 class ResearchFormEditorService
 {
-    public function __construct(protected PilotControlService $pilot, protected AdminAuditService $audit) {}
+    public function __construct(protected AdminAuditService $audit) {}
 
     public function createVersion(User $actor, string $form): ResearchFormVersion
     {
         abort_unless(in_array($actor->role, ['admin', 'dean'], true), 403);
 
         return DB::transaction(function () use ($actor, $form) {
-            $this->pilot->assertResearchConfigurationMutable();
             $number = ((int) ResearchFormVersion::query()->where('research_form', $form)->max('version_number')) + 1;
             $version = ResearchFormVersion::query()->create([
                 'research_form' => $form, 'version_number' => $number, 'version_code' => $form.'_v'.$number,
@@ -35,7 +34,6 @@ class ResearchFormEditorService
         abort_unless(in_array($actor->role, ['admin', 'dean'], true), 403);
 
         return DB::transaction(function () use ($actor, $version, $data) {
-            $this->pilot->assertResearchConfigurationMutable();
             $version = ResearchFormVersion::query()->lockForUpdate()->findOrFail($version->form_version_id);
             $this->assertEditable($version, (int) $data['expected_lock_version']);
             $this->invalidateApproval($version);

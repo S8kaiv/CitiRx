@@ -5,6 +5,8 @@ use App\Models\AssessmentSession;
 use App\Models\Cohort;
 use App\Models\User;
 use App\Services\AdminUserService;
+use Database\Seeders\ResearchQuestionSeeder;
+use Database\Seeders\TosSeeder;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function (): void {
@@ -180,4 +182,44 @@ it('requires a selection and refuses duplicate student identifiers', function ()
     $payload['student_ids'][] = $student->user_id;
     $this->post(route('dean.cohorts.assign'), $payload)->assertSessionHasErrors('student_ids.0');
     expect($student->fresh()->cohort_id)->toBeNull()->and(AdminAuditLog::query()->count())->toBe(0);
+});
+
+it('lets the Dean schedule and clear a cohort post-test window with audit logging and forbids faculty', function (): void {
+    $this->seed(TosSeeder::class);
+    $this->seed(ResearchQuestionSeeder::class);
+    config()->set('citirx.research.allow_unvalidated_forms', true);
+
+    $cohort = deanManagedCohort('Mock Board Cohort');
+    $dean = User::factory()->create(['role' => 'dean']);
+    $faculty = User::factory()->create(['role' => 'faculty', 'cohort_id' => $cohort->cohort_id]);
+
+    $this->actingAs($faculty)
+        ->patch(route('dean.cohorts.post-test-window', $cohort), [
+            'post_test_opens_at' => now()->addDay()->format('Y-m-d H:i:s'),
+            'post_test_closes_at' => now()->addDays(2)->format('Y-m-d H:i:s'),
+            'reason' => 'Unauthorized faculty attempt.',
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($dean)
+        ->patch(route('dean.cohorts.post-test-window', $cohort), [
+            'post_test_opens_at' => now()->addDay()->format('Y-m-d H:i:s'),
+            'post_test_closes_at' => now()->addDays(2)->format('Y-m-d H:i:s'),
+            'reason' => 'Approved Dean mock board schedule.',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', 'Post-test schedule updated.');
+
+    expect($cohort->fresh()->post_test_opens_at)->not->toBeNull();
+    expect(AdminAuditLog::query()->where('action', 'cohort.post_test_window_updated')->where('admin_id', $dean->user_id)->exists())->toBeTrue();
+
+    $this->actingAs($dean)
+        ->patch(route('dean.cohorts.post-test-window', $cohort), [
+            'clear_window' => true,
+            'reason' => 'Rescheduling mock board window.',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', 'Post-test schedule cleared.');
+
+    expect($cohort->fresh()->post_test_opens_at)->toBeNull();
 });

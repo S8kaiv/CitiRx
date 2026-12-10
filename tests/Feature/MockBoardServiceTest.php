@@ -3,7 +3,6 @@
 use App\Models\AssessmentResponse;
 use App\Models\AssessmentSession;
 use App\Models\Cohort;
-use App\Models\PilotControl;
 use App\Models\Question;
 use App\Models\TosCompetency;
 use App\Models\User;
@@ -23,14 +22,6 @@ beforeEach(function () {
         'post_test_b_v1',
     );
 
-    /*
-     * Establish the normal starting condition required
-     * by every Mock Board service test.
-     */
-    PilotControl::query()->update([
-        'phase' => PilotControl::PHASE_POST_TEST_OPEN,
-    ]);
-
     $this->seed(TosSeeder::class);
     $this->seed(ResearchQuestionSeeder::class);
 
@@ -48,6 +39,16 @@ beforeEach(function () {
         'predicted_readiness_pct' => 50,
         'total_xp' => 125,
         'streak_count' => 4,
+    ]);
+
+    AssessmentSession::query()->create([
+        'user_id' => $this->user->user_id,
+        'session_type' => 'practice',
+        'target_length' => 10,
+        'total_items' => 10,
+        'correct_items' => 8,
+        'started_at' => now()->subHours(2),
+        'completed_at' => now()->subHours(2)->addMinutes(5),
     ]);
 
     TosCompetency::query()
@@ -485,6 +486,16 @@ it(
             'streak_count' => 2,
         ]);
 
+        AssessmentSession::query()->create([
+            'user_id' => $activeUser->user_id,
+            'session_type' => 'practice',
+            'target_length' => 10,
+            'total_items' => 10,
+            'correct_items' => 8,
+            'started_at' => now()->subHours(2),
+            'completed_at' => now()->subHours(2)->addMinutes(5),
+        ]);
+
         TosCompetency::query()
             ->get()
             ->each(function (
@@ -588,3 +599,18 @@ it(
         )->toBe(100);
     },
 );
+
+it('blocks starting the Mock Board until the student completes at least one adaptive practice session', function () {
+    $freshStudent = User::factory()->create([
+        'cohort_id' => $this->cohort->cohort_id,
+        'is_diagnostic_completed' => true,
+    ]);
+
+    $status = app(MockBoardService::class)->status($freshStudent);
+
+    expect($status['can_start'])->toBeFalse()
+        ->and($status['reason'])->toBe('Complete at least one Adaptive Practice session before starting the Mock Board.');
+
+    expect(fn () => app(MockBoardService::class)->startPostTest($freshStudent))
+        ->toThrow(LogicException::class, 'Complete at least one Adaptive Practice session before starting the Mock Board.');
+});

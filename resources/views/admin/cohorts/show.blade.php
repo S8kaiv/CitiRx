@@ -50,6 +50,8 @@
             @endforeach
         </dl>
 
+        <x-cohort-class-code-card :cohort="$cohort" route-prefix="admin.cohorts" />
+
         <div class="grid items-start gap-5 xl:grid-cols-3">
             <x-admin.panel id="cohort-roster" title="Student roster" class="min-w-0 xl:col-span-2">
                 <x-slot:actions>
@@ -144,9 +146,8 @@
                         </dl>
 
                         <p class="text-xs text-ink-muted">
-                            Times in {{ config('app.timezone') }}. Form B also requires the study-wide Post Test Open phase.
+                            Times in {{ config('app.timezone') }}. Students unlock Form B during this window after completing Form A and at least one Adaptive Practice session.
                         </p>
-
                         @if ($isArchived)
                             <p class="text-sm text-ink-muted">Archived cohort schedules are read-only.</p>
                         @elseif ($collectionStarted)

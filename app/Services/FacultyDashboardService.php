@@ -389,6 +389,32 @@ class FacultyDashboardService
                         .'AS student_count',
                 );
 
+        $subtopicsByDomain = DB::table('tos_competencies as c')
+            ->leftJoinSub(
+                DB::table('user_knowledge_states as uks')
+                    ->join('users as u', 'u.user_id', '=', 'uks.user_id')
+                    ->where('u.cohort_id', $cohort->cohort_id)
+                    ->where('u.role', 'student')
+                    ->where('u.is_diagnostic_completed', true)
+                    ->whereNull('u.deleted_at')
+                    ->groupBy('uks.competency_id')
+                    ->selectRaw('uks.competency_id, AVG(uks.current_mastery_p_l) AS avg_mastery, SUM(CASE WHEN uks.current_mastery_p_l < 0.50 THEN 1 ELSE 0 END) AS below_50'),
+                's',
+                's.competency_id',
+                '=',
+                'c.competency_id',
+            )
+            ->orderBy('c.order_index')
+            ->get(['c.domain_id', 'c.competency_id', 'c.competency_code', 'c.title', 's.avg_mastery', 's.below_50'])
+            ->groupBy('domain_id')
+            ->map(fn (Collection $items) => $items->map(fn (object $c): array => [
+                'competency_id' => $c->competency_id,
+                'code' => $c->competency_code,
+                'title' => $c->title,
+                'avg_mastery_pct' => $c->avg_mastery !== null ? round(((float) $c->avg_mastery) * 100, 1) : null,
+                'below_50' => (int) ($c->below_50 ?? 0),
+            ])->values()->all());
+
         return DB::table('tos_domains as d')
             ->leftJoinSub(
                 $masteryQuery,
@@ -397,9 +423,7 @@ class FacultyDashboardService
                 '=',
                 'd.domain_id',
             )
-            ->orderBy(
-                'd.domain_number',
-            )
+            ->orderBy('d.domain_number')
             ->get([
                 'd.domain_id',
                 'd.domain_number',
@@ -408,39 +432,18 @@ class FacultyDashboardService
                 'm.student_count',
             ])
             ->map(
-                function (object $row): array {
-                    $mastery =
-                        $row->avg_mastery !== null
-                            ? (float)
-                                $row->avg_mastery
-                            : null;
+                function (object $row) use ($subtopicsByDomain): array {
+                    $mastery = $row->avg_mastery !== null ? (float) $row->avg_mastery : null;
 
                     return [
                         'domain_id' => (int) $row->domain_id,
-
                         'domain_number' => (int) $row->domain_number,
-
                         'domain_name' => $row->domain_name,
-
                         'avg_mastery' => $mastery,
-
-                        'avg_mastery_pct' => $mastery !== null
-                                ? round(
-                                    $mastery * 100,
-                                    1,
-                                )
-                                : null,
-
-                        'student_count' => (int)
-                            ($row->student_count ?? 0),
-
-                        'band' => $mastery !== null
-                                ? $this->readiness
-                                    ->band(
-                                        $mastery
-                                        * 100,
-                                    )
-                                : null,
+                        'avg_mastery_pct' => $mastery !== null ? round($mastery * 100, 1) : null,
+                        'student_count' => (int) ($row->student_count ?? 0),
+                        'band' => $mastery !== null ? $this->readiness->band($mastery * 100) : null,
+                        'competencies' => $subtopicsByDomain->get($row->domain_id, []),
                     ];
                 },
             );

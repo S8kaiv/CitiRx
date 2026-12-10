@@ -102,6 +102,60 @@
                 Welcome back, {{ $user->fullName() }}!
             </p>
 
+            @if (session('status'))
+                <x-ui.alert variant="success">{{ session('status') }}</x-ui.alert>
+            @endif
+
+            @if ($user->cohort_id === null)
+                <section
+                    aria-labelledby="join-cohort-heading"
+                    class="rounded-3xl border-2 border-b-4 border-primary/25 bg-white p-5 shadow-sm sm:p-6"
+                >
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div class="max-w-lg">
+                            <span class="font-display text-[10px] font-bold uppercase tracking-wider text-primary">
+                                Join Your Batch
+                            </span>
+                            <h2 id="join-cohort-heading" class="mt-0.5 font-display text-lg font-extrabold text-slate-900">
+                                Have a cohort class code?
+                            </h2>
+                            <p class="mt-1 text-xs leading-relaxed text-muted-ink">
+                                Enter the code from your faculty advisor or dean to join your review cohort.
+                            </p>
+                        </div>
+
+                        <form
+                            method="POST"
+                            action="{{ route('student.cohort.join') }}"
+                            class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-start"
+                        >
+                            @csrf
+                            <div class="min-w-0 sm:w-52">
+                                <label for="dashboard_class_code" class="sr-only">Cohort class code</label>
+                                <input
+                                    id="dashboard_class_code"
+                                    type="text"
+                                    name="class_code"
+                                    value="{{ old('class_code') }}"
+                                    maxlength="16"
+                                    required
+                                    placeholder="RX-7K4M-9P"
+                                    x-on:input="$el.value = $el.value.toUpperCase()"
+                                    class="ui-field-control font-mono uppercase tracking-wider"
+                                >
+                                @error('class_code')
+                                    <p class="mt-1 text-xs font-semibold text-danger-ink" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <x-ui.button type="submit" class="shrink-0">
+                                Join Cohort
+                            </x-ui.button>
+                        </form>
+                    </div>
+                </section>
+            @endif
+
             <div class="grid gap-6 lg:grid-cols-5">
                 <section
                     class="relative overflow-hidden rounded-[1.5rem] border-2 border-b-4 border-primary/30 bg-primary-tint/40 p-6 shadow-sm sm:p-8 lg:col-span-3"

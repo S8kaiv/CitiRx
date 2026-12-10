@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\AssessmentResponse;
 use App\Models\AssessmentSession;
-use App\Models\PilotControl;
 use App\Models\Question;
 use App\Models\QuestionChoice;
 use App\Models\User;
@@ -21,7 +20,6 @@ class MockBoardService
         protected ResearchFormService $researchForms,
         protected ReadinessService $readiness,
         protected QuestionUsageService $questionUsage,
-        protected PilotControlService $pilotControls,
     ) {}
 
     /**
@@ -69,15 +67,10 @@ class MockBoardService
             $reason = 'You have already completed the research post-test.';
         } elseif ($inProgress) {
             $reason = 'Resume your existing research post-test.';
-        } elseif (
-            ! PilotControl::query()
-                ->sole()
-                ->postTestIsOpen()
-        ) {
-            $reason = 'The official mock-board '
-                .'examination is not currently open.';
         } elseif (! $user->is_diagnostic_completed) {
             $reason = 'Complete the diagnostic before starting the research post-test.';
+        } elseif (! $this->hasCompletedPracticeSession($user)) {
+            $reason = 'Complete at least one Adaptive Practice session before starting the Mock Board.';
         } elseif (! $this->cohortWindowIsOpen($user)) {
             $reason = 'The research post-test is not currently available for your cohort.';
         } else {
@@ -157,9 +150,6 @@ class MockBoardService
 
                 return $existing;
             }
-
-            $this->pilotControls
-                ->assertPostTestStartAllowed();
 
             $this->assertStartEligibility($user);
 
@@ -579,11 +569,26 @@ class MockBoardService
             );
         }
 
+        if (! $this->hasCompletedPracticeSession($user)) {
+            throw new LogicException(
+                'Complete at least one Adaptive Practice session before starting the Mock Board.',
+            );
+        }
+
         if (! $this->cohortWindowIsOpen($user)) {
             throw new LogicException(
                 'The research post-test is not currently available for your cohort.',
             );
         }
+    }
+
+    private function hasCompletedPracticeSession(User $user): bool
+    {
+        return AssessmentSession::query()
+            ->where('user_id', $user->user_id)
+            ->where('session_type', 'practice')
+            ->whereNotNull('completed_at')
+            ->exists();
     }
 
     private function cohortWindowIsOpen(

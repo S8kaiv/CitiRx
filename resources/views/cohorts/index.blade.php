@@ -148,6 +148,7 @@
                                     </p>
                                 </div>
                             </div>
+                            <x-cohort-class-code-card :cohort="$myCohort" route-prefix="faculty.cohorts" />
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.5 text-xs text-ink-muted">
@@ -314,7 +315,9 @@
                             <li class="space-y-3 p-4">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
-                                        <p class="break-words font-semibold text-ink">{{ $student->fullName() }}</p>
+                                        <a href="{{ route('faculty.students.show', $student) }}" class="break-words font-semibold text-ink underline-offset-2 hover:text-primary-ink hover:underline">
+                                            {{ $student->fullName() }}
+                                        </a>
                                         <p class="mt-0.5 text-xs text-ink-muted">
                                             ID: {{ $student->student_id ?? 'Not assigned' }}
                                         </p>
@@ -334,13 +337,17 @@
                                         @endif
                                     </div>
 
-                                    <x-ui.button
-                                        variant="secondary"
-                                        class="print:hidden"
-                                        :href="route('faculty.dashboard', ['student' => $student->user_id]).'#assign-intervention'"
-                                    >
-                                        Send support
-                                    </x-ui.button>
+                                    <div class="flex flex-wrap items-center gap-2 print:hidden">
+                                        <x-ui.button variant="secondary" :href="route('faculty.students.show', $student)">
+                                            View mastery
+                                        </x-ui.button>
+                                        <x-ui.button
+                                            variant="secondary"
+                                            :href="route('faculty.dashboard', ['student' => $student->user_id]).'#assign-intervention'"
+                                        >
+                                            Send support
+                                        </x-ui.button>
+                                    </div>
                                 </div>
                             </li>
                         @empty
@@ -376,7 +383,9 @@
                                     @endphp
                                     <tr>
                                         <td class="px-6 py-3.5 font-semibold text-ink">
-                                            {{ $student->fullName() }}
+                                            <a href="{{ route('faculty.students.show', $student) }}" class="underline-offset-2 hover:text-primary-ink hover:underline">
+                                                {{ $student->fullName() }}
+                                            </a>
                                         </td>
 
                                         <td class="px-4 py-3.5 tabular-nums text-ink-muted">
@@ -407,13 +416,22 @@
                                         </td>
 
                                         <td class="px-6 py-3.5 text-right print:hidden">
-                                            <x-ui.button
-                                                variant="secondary"
-                                                :href="route('faculty.dashboard', ['student' => $student->user_id]).'#assign-intervention'"
-                                                :aria-label="'Send support to '.$student->fullName()"
-                                            >
-                                                Send support
-                                            </x-ui.button>
+                                            <div class="inline-flex items-center justify-end gap-2">
+                                                <x-ui.button
+                                                    variant="secondary"
+                                                    :href="route('faculty.students.show', $student)"
+                                                    :aria-label="'View mastery for '.$student->fullName()"
+                                                >
+                                                    View mastery
+                                                </x-ui.button>
+                                                <x-ui.button
+                                                    variant="secondary"
+                                                    :href="route('faculty.dashboard', ['student' => $student->user_id]).'#assign-intervention'"
+                                                    :aria-label="'Send support to '.$student->fullName()"
+                                                >
+                                                    Send support
+                                                </x-ui.button>
+                                            </div>
                                         </td>
                                     </tr>
                                 @empty
@@ -640,7 +658,7 @@
                                     <div class="rounded-xl bg-surface-2/60 px-3 py-2.5">
                                         <dt class="font-semibold text-ink-muted">Post-Test Window</dt>
                                         <dd class="mt-0.5 font-bold text-ink">{{ $windowLabel }}</dd>
-                                        <p class="mt-0.5 text-[11px] text-ink-muted">Admin-managed</p>
+                                        <p class="mt-0.5 text-[11px] text-ink-muted">Open cohort to schedule</p>
                                     </div>
                                 </dl>
                             </div>

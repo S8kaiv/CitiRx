@@ -3,7 +3,6 @@
 use App\Models\AdminAuditLog;
 use App\Models\AssessmentSession;
 use App\Models\Cohort;
-use App\Models\PilotControl;
 use App\Models\User;
 use App\Services\MockBoardService;
 
@@ -278,10 +277,6 @@ it('archives a cohort without removing its users', function (): void {
 });
 
 it('blocks mock board availability for archived cohorts', function (): void {
-    PilotControl::query()->update([
-        'phase' => PilotControl::PHASE_POST_TEST_OPEN,
-    ]);
-
     $cohort = managementCohort();
     $cohort->forceFill([
         'post_test_opens_at' => now()->subHour(),
@@ -293,6 +288,16 @@ it('blocks mock board availability for archived cohorts', function (): void {
         'role' => 'student',
         'cohort_id' => $cohort->cohort_id,
         'is_diagnostic_completed' => true,
+    ]);
+
+    AssessmentSession::query()->create([
+        'user_id' => $student->user_id,
+        'session_type' => 'practice',
+        'target_length' => 10,
+        'total_items' => 10,
+        'correct_items' => 8,
+        'started_at' => now()->subHours(2),
+        'completed_at' => now()->subHours(2)->addMinutes(5),
     ]);
 
     $status = app(MockBoardService::class)->status($student);

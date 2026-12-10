@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\CohortClassCodeController;
 use App\Http\Controllers\CohortWorkspaceController;
 use App\Http\Controllers\Dean\ResearchFormReviewController;
 use App\Http\Controllers\Dean\WorkspaceController;
 use App\Http\Controllers\DiagnosticMakeupController;
 use App\Http\Controllers\FacultyDashboardController;
 use App\Http\Controllers\FacultyInterventionController;
+use App\Http\Controllers\ItemAnalysisController;
 use App\Http\Controllers\PracticeQuestionImportController;
 use App\Http\Controllers\PracticeQuestionManagementController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +17,9 @@ Route::middleware(['auth', 'verified', 'faculty'])
     ->name('faculty.')
     ->group(function (): void {
         Route::get('/', [FacultyDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/students/{student}', [FacultyDashboardController::class, 'student'])
+            ->whereUuid('student')
+            ->name('students.show');
         Route::get('/cohorts', [CohortWorkspaceController::class, 'index'])->name('cohorts.index');
         Route::get('/cohorts/{cohort}', [CohortWorkspaceController::class, 'show'])->whereUuid('cohort')->name('cohorts.show');
 
@@ -23,6 +28,12 @@ Route::middleware(['auth', 'verified', 'faculty'])
         Route::patch('/interventions/{intervention}/complete', [FacultyInterventionController::class, 'complete'])
             ->whereUuid('intervention')
             ->name('interventions.complete');
+        Route::patch('/cohorts/{cohort}/class-code/regenerate', [CohortClassCodeController::class, 'regenerate'])->whereUuid('cohort')->name('cohorts.class-code.regenerate');
+        Route::patch('/cohorts/{cohort}/class-code/toggle', [CohortClassCodeController::class, 'toggle'])->whereUuid('cohort')->name('cohorts.class-code.toggle');
+        Route::get('/reports/student-analysis', [FacultyDashboardController::class, 'exportStudentAnalysis'])
+            ->name('reports.student-analysis');
+        Route::get('/item-analysis', [ItemAnalysisController::class, 'index'])->name('item-analysis.index');
+        Route::get('/item-analysis/export', [ItemAnalysisController::class, 'export'])->name('item-analysis.export');
     });
 
 Route::middleware(['auth', 'verified', 'dean'])
@@ -46,6 +57,8 @@ Route::middleware(['auth', 'verified', 'dean'])
         Route::get('/cohorts/create', [CohortWorkspaceController::class, 'create'])->name('cohorts.create');
         Route::post('/cohorts', [CohortWorkspaceController::class, 'store'])->name('cohorts.store');
         Route::get('/cohorts/assign-students', [CohortWorkspaceController::class, 'assignments'])->name('cohorts.assignments');
+        Route::get('/reports/student-analysis', [WorkspaceController::class, 'exportStudentAnalysis'])
+            ->name('reports.student-analysis');
         Route::post('/cohorts/assign-students', [CohortWorkspaceController::class, 'assign'])->name('cohorts.assign');
         Route::get('/cohorts/{cohort}', [CohortWorkspaceController::class, 'show'])->whereUuid('cohort')->name('cohorts.show');
 
@@ -70,4 +83,11 @@ Route::middleware(['auth', 'verified', 'dean'])
         Route::get('/research-forms/{researchFormVersion}', [ResearchFormReviewController::class, 'show'])->whereUuid('researchFormVersion')->name('research-forms.show');
         Route::patch('/research-forms/{researchFormVersion}/approve', [ResearchFormReviewController::class, 'approve'])->whereUuid('researchFormVersion')->name('research-forms.approve');
         Route::patch('/research-forms/{researchFormVersion}/return', [ResearchFormReviewController::class, 'returnForRevision'])->whereUuid('researchFormVersion')->name('research-forms.return');
+        Route::patch('/cohorts/{cohort}/class-code/regenerate', [CohortClassCodeController::class, 'regenerate'])->whereUuid('cohort')->name('cohorts.class-code.regenerate');
+        Route::patch('/cohorts/{cohort}/class-code/toggle', [CohortClassCodeController::class, 'toggle'])->whereUuid('cohort')->name('cohorts.class-code.toggle');
+        Route::patch('/cohorts/{cohort}/post-test-window', [CohortWorkspaceController::class, 'updatePostTestWindow'])
+            ->whereUuid('cohort')
+            ->name('cohorts.post-test-window');
+        Route::get('/item-analysis', [ItemAnalysisController::class, 'index'])->name('item-analysis.index');
+        Route::get('/item-analysis/export', [ItemAnalysisController::class, 'export'])->name('item-analysis.export');
     });

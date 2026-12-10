@@ -38,6 +38,13 @@
     :active="request()->routeIs('faculty.interventions.*')"
 />
 
+<x-admin.nav-link
+    :href="route('faculty.item-analysis.index')"
+    label="Item Analysis"
+    icon="analytics"
+    :active="request()->routeIs('faculty.item-analysis.*')"
+/>
+
 <div class="admin-nav-group-label">
     Micro Pearls
 </div>

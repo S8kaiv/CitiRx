@@ -7,12 +7,15 @@
 >
     @php
         $visibleFields = [
+            'student_id',
             'first_name',
             'middle_name',
             'last_name',
             'email',
             'password',
             'password_confirmation',
+            'class_code',
+            'terms',
         ];
 
         $otherErrors = collect($errors->keys())
@@ -42,6 +45,20 @@
     >
         @csrf
 
+        <x-auth-field
+            id="student_id"
+            :label="__('Student number')"
+            :value="old('student_id')"
+            maxlength="10"
+            required
+            :autofocus="true"
+            autocomplete="off"
+            pattern="[0-9]{2}-[Qq][Cc][0-9]{5}"
+            :hint="__('Format: YY-QCNNNNN (for example, 22-QC00123). Each student number can only have one account.')"
+            placeholder="22-QC00123"
+            x-on:input="$el.value = $el.value.toUpperCase()"
+        />
+
         <div class="grid gap-4 sm:grid-cols-2">
             <x-auth-field
                 id="first_name"
@@ -49,9 +66,9 @@
                 :value="old('first_name')"
                 maxlength="100"
                 required
-                :autofocus="true"
                 autocomplete="given-name"
                 placeholder="Juan"
+                x-on:input="$el.value = $el.value.replace(/[0-9]/g, '')"
             />
 
             <x-auth-field
@@ -62,6 +79,7 @@
                 maxlength="100"
                 autocomplete="additional-name"
                 placeholder="Santos"
+                x-on:input="$el.value = $el.value.replace(/[0-9]/g, '')"
             />
         </div>
 
@@ -73,6 +91,7 @@
             required
             autocomplete="family-name"
             placeholder="Dela Cruz"
+            x-on:input="$el.value = $el.value.replace(/[0-9]/g, '')"
         />
 
         <x-auth-field
@@ -111,6 +130,16 @@
             :placeholder="__('Confirm your password')"
         />
 
+        <x-auth-field
+            id="class_code"
+            :label="__('Cohort class code')"
+            :hint="__('Optional. Enter the code shared by your faculty or dean (for example, RX-7K4M-9P). You can also join later from your dashboard.')"
+            :value="old('class_code')"
+            maxlength="16"
+            autocomplete="off"
+            placeholder="RX-7K4M-9P"
+            x-on:input="$el.value = $el.value.toUpperCase()"
+        />
         <div class="space-y-1.5">
             <label for="terms" class="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl px-1 pt-1">
                 <input

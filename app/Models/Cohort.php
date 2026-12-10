@@ -22,6 +22,8 @@ class Cohort extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'class_code',
+        'class_code_enabled',
         'cohort_name',
         'academic_year',
         'target_phle_date',
@@ -35,6 +37,7 @@ class Cohort extends Model
         'post_test_opens_at' => 'datetime',
         'post_test_closes_at' => 'datetime',
         'archived_at' => 'datetime',
+        'class_code_enabled' => 'boolean',
     ];
 
     public function users(): HasMany
@@ -69,6 +72,41 @@ class Cohort extends Model
             'role',
             'student',
         );
+    }
+
+    public static function currentAcademicStartYear(): int
+    {
+        $now = now('Asia/Manila');
+
+        return $now->month < 6 ? $now->year - 1 : $now->year;
+    }
+
+    /**
+     * Consecutive YYYY-YYYY academic years starting from the current academic year.
+     *
+     * @return array<int, string>
+     */
+    public static function selectableAcademicYears(
+        ?string $includeExisting = null,
+        int $yearsAhead = 5,
+    ): array {
+        $start = self::currentAcademicStartYear();
+        $years = [];
+
+        for ($i = 0; $i <= $yearsAhead; $i++) {
+            $year = $start + $i;
+            $years[] = "{$year}-".($year + 1);
+        }
+
+        if (
+            $includeExisting !== null
+            && $includeExisting !== ''
+            && ! in_array($includeExisting, $years, true)
+        ) {
+            array_unshift($years, $includeExisting);
+        }
+
+        return $years;
     }
 
     public function scopeActive(Builder $query): Builder

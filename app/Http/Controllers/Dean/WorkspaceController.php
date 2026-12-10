@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Dean;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\RegisterUserRequest;
 use App\Models\Cohort;
 use App\Models\FacultyIntervention;
 use App\Models\ResearchFormVersion;
 use App\Models\StudentNameRequest;
 use App\Models\User;
+use App\Services\DeanStudentReportExporter;
 use App\Services\FacultyDashboardService;
 use App\Services\FacultyInterventionService;
 use App\Services\ReadinessService;
@@ -16,9 +18,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class WorkspaceController extends Controller
 {
@@ -157,9 +161,9 @@ class WorkspaceController extends Controller
     public function updateName(Request $request, User $student, StudentNameService $names): RedirectResponse
     {
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:255', 'regex:'.RegisterUserRequest::NAME_REGEX],
+            'middle_name' => ['nullable', 'string', 'max:255', 'regex:'.RegisterUserRequest::NAME_REGEX],
+            'last_name' => ['required', 'string', 'max:255', 'regex:'.RegisterUserRequest::NAME_REGEX],
         ]);
         $names->edit($request->user(), $student, $data);
 
@@ -332,11 +336,37 @@ class WorkspaceController extends Controller
             ->selectRaw('SUM(uks.current_mastery_p_l * c.tos_weight_percentage) / NULLIF(SUM(c.tos_weight_percentage), 0) AS avg_mastery')
             ->selectRaw('COUNT(DISTINCT u.user_id) AS student_count');
 
+        $subtopicsByDomain = DB::table('tos_competencies as c')
+            ->leftJoinSub(
+                DB::table('user_knowledge_states as uks')
+                    ->join('users as u', 'u.user_id', '=', 'uks.user_id')
+                    ->where('u.role', 'student')
+                    ->where('u.is_diagnostic_completed', true)
+                    ->whereNull('u.deleted_at')
+                    ->when($cohortId, fn ($q) => $q->where('u.cohort_id', $cohortId))
+                    ->groupBy('uks.competency_id')
+                    ->selectRaw('uks.competency_id, AVG(uks.current_mastery_p_l) AS avg_mastery, SUM(CASE WHEN uks.current_mastery_p_l < 0.50 THEN 1 ELSE 0 END) AS below_50'),
+                's',
+                's.competency_id',
+                '=',
+                'c.competency_id',
+            )
+            ->orderBy('c.order_index')
+            ->get(['c.domain_id', 'c.competency_id', 'c.competency_code', 'c.title', 's.avg_mastery', 's.below_50'])
+            ->groupBy('domain_id')
+            ->map(fn (Collection $items) => $items->map(fn (object $c): array => [
+                'competency_id' => $c->competency_id,
+                'code' => $c->competency_code,
+                'title' => $c->title,
+                'avg_mastery_pct' => $c->avg_mastery !== null ? round(((float) $c->avg_mastery) * 100, 1) : null,
+                'below_50' => (int) ($c->below_50 ?? 0),
+            ])->values()->all());
+
         return DB::table('tos_domains as d')
             ->leftJoinSub($masteryQuery, 'm', 'm.domain_id', '=', 'd.domain_id')
             ->orderBy('d.domain_number')
             ->get(['d.domain_id', 'd.domain_number', 'd.domain_name', 'm.avg_mastery', 'm.student_count'])
-            ->map(function (object $row): array {
+            ->map(function (object $row) use ($subtopicsByDomain): array {
                 $mastery = $row->avg_mastery !== null ? (float) $row->avg_mastery : null;
 
                 return [
@@ -345,6 +375,7 @@ class WorkspaceController extends Controller
                     'domain_name' => $row->domain_name,
                     'avg_mastery_pct' => $mastery !== null ? round($mastery * 100, 1) : null,
                     'student_count' => (int) ($row->student_count ?? 0),
+                    'competencies' => $subtopicsByDomain->get($row->domain_id, []),
                 ];
             });
     }
@@ -379,5 +410,27 @@ class WorkspaceController extends Controller
         }
 
         return $grouped;
+    }
+
+    public function exportStudentAnalysis(
+        Request $request,
+        DeanStudentReportExporter $exporter,
+    ): BinaryFileResponse {
+        $filters = $request->validate([
+            'cohort_id' => ['nullable', 'uuid', 'exists:cohorts,cohort_id'],
+        ]);
+
+        $cohortId = $filters['cohort_id'] ?? null;
+        $cohort = $cohortId ? Cohort::query()->find($cohortId) : null;
+
+        $suffix = $cohort
+            ? Str::slug($cohort->cohort_name, '_').'_'.now('Asia/Manila')->format('Y-m-d')
+            : 'all_cohorts_'.now('Asia/Manila')->format('Y-m-d');
+
+        $path = $exporter->createTempWorkbook($request->user(), $cohortId);
+
+        return response()
+            ->download($path, "CitiRx_Dean_Student_Analysis_{$suffix}.xlsx")
+            ->deleteFileAfterSend(true);
     }
 }

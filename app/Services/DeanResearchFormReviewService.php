@@ -14,7 +14,6 @@ class DeanResearchFormReviewService
 {
     public function __construct(
         protected ResearchFormAuditService $formAudit,
-        protected PilotControlService $pilotControls,
         protected AdminAuditService $adminAudit,
     ) {}
 
@@ -64,7 +63,6 @@ class DeanResearchFormReviewService
         $this->assertDean($dean);
 
         DB::transaction(function () use ($dean, $version, $expectedLockVersion, $expectedDigest): void {
-            $this->pilotControls->assertResearchConfigurationMutable();
             $version = ResearchFormVersion::query()
                 ->whereKey($version->form_version_id)
                 ->lockForUpdate()
@@ -135,7 +133,6 @@ class DeanResearchFormReviewService
         $this->assertDean($dean);
 
         DB::transaction(function () use ($dean, $version, $expectedLockVersion, $reason): void {
-            $this->pilotControls->assertResearchConfigurationMutable();
             $version = ResearchFormVersion::query()
                 ->whereKey($version->form_version_id)
                 ->lockForUpdate()

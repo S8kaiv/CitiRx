@@ -26,14 +26,14 @@
 
         <x-auth-field
             id="email"
-            :label="__('Email address')"
-            type="email"
+            :label="__('Student number or email')"
+            type="text"
             icon="mail"
             :value="old('email')"
             required
             :autofocus="true"
             autocomplete="username"
-            placeholder="you@gmail.com"
+            placeholder="22-QC00123 or you@gmail.com"
         />
 
         <x-auth-field

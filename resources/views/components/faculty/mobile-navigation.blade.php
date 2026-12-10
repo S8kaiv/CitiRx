@@ -20,6 +20,13 @@
 />
 
 <x-admin.mobile-link
+    :href="route('faculty.item-analysis.index')"
+    label="Items"
+    icon="analytics"
+    :active="request()->routeIs('faculty.item-analysis.*')"
+/>
+
+<x-admin.mobile-link
     :href="route('content.pearls.index')"
     label="Pearls"
     icon="questions"

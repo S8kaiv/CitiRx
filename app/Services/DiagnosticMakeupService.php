@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\AssessmentSession;
-use App\Models\PilotControl;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -35,12 +34,6 @@ class DiagnosticMakeupService
         DB::transaction(function () use ($reviewer, $student, $expires, $reason): void {
             $student = User::query()->lockForUpdate()->findOrFail($student->getKey());
             abort_unless($student->role === 'student', 404);
-
-            if (! PilotControl::query()->lockForUpdate()->sole()->postTestIsOpen()) {
-                throw ValidationException::withMessages([
-                    'makeup_reason' => 'Form A make-ups can only be granted during Post Test Open.',
-                ]);
-            }
 
             if ($expires->lte(now())) {
                 throw ValidationException::withMessages([

@@ -2,8 +2,7 @@
 
 @inject('makeups', 'App\Services\DiagnosticMakeupService')
 
-@if ($student->role === 'student' && ! $student->trashed() && ! $student->is_diagnostic_completed
-    && \App\Models\PilotControl::query()->first()?->postTestIsOpen())
+@if ($student->role === 'student' && ! $student->trashed() && ! $student->is_diagnostic_completed)
     @php($expiry = $makeups->activeExpiry($student))
     <x-ui.card class="space-y-4">
         <h2 class="text-lg font-bold text-ink">Form A make-up</h2>
