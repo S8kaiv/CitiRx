@@ -63,6 +63,10 @@ class LoginRequest extends FormRequest
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
+        if ($this->hasSession()) {
+            $this->session()->flash('login_lockout_seconds', $seconds);
+        }
+
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
                 'seconds' => $seconds,
