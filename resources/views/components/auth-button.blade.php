@@ -1,6 +1,7 @@
 @props([
     'label',
     'busyLabel' => 'Please wait…',
+    'disabledWhen' => null,
 ])
 
 <button
@@ -8,12 +9,12 @@
         'type' => 'submit',
         'class' => 'btn-press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-primary bg-primary px-7 py-3.5 font-display text-base font-bold text-white shadow-md transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-wait disabled:opacity-70',
     ]) }}
-    x-bind:disabled="busy"
+    x-bind:disabled="{{ $disabledWhen ? "busy || ({$disabledWhen})" : 'busy' }}"
     x-bind:aria-busy="busy"
     style="--lip: rgb(var(--color-primary-lip));"
 >
     <span x-show="! busy">
-        {{ $label }}
+        {{ $slot->isNotEmpty() ? $slot : $label }}
     </span>
 
     <span

@@ -50,7 +50,9 @@ test('the third failed login locks further attempts for the rate-limit window', 
 
     $this->post('/login', $wrong)->assertSessionHasErrors(['email' => __('auth.failed')]);
     $this->post('/login', $wrong)->assertSessionHasErrors(['email' => __('auth.failed')]);
-    $this->post('/login', $wrong)->assertSessionHasErrors(['email' => $message]);
+    $this->post('/login', $wrong)
+        ->assertSessionHasErrors(['email' => $message])
+        ->assertSessionHas('login_lockout_seconds', 60);
     $this->post('/login', $correct)->assertSessionHasErrors(['email' => $message]);
     $this->assertGuest();
 
