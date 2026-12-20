@@ -42,7 +42,9 @@ Route::middleware(['auth', 'verified', 'admin'])
 
         Route::get('/research-forms/imports', [ResearchFormImportController::class, 'index'])->name('research-form-imports.index');
         Route::get('/research-forms/imports/form-b-template', [ResearchFormImportController::class, 'formBTemplate'])->name('research-form-imports.form-b-template');
-        Route::post('/research-forms/imports/preview', [ResearchFormImportController::class, 'preview'])->name('research-form-imports.preview');
+        Route::post('/research-forms/imports/preview', [ResearchFormImportController::class, 'preview'])
+            ->middleware('throttle:10,1')
+            ->name('research-form-imports.preview');
         Route::post('/research-forms/imports/{researchFormImport}/commit', [ResearchFormImportController::class, 'commit'])->whereUuid('researchFormImport')->name('research-form-imports.commit');
         Route::delete('/research-forms/imports/{researchFormImport}', [ResearchFormImportController::class, 'destroy'])->whereUuid('researchFormImport')->name('research-form-imports.destroy');
 

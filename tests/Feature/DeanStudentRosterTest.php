@@ -42,3 +42,28 @@ it('allows the dean to upload, commit, and remove unclaimed roster entries and f
 
     expect(EnrolledStudent::query()->where('student_id', '26-QC12345')->exists())->toBeFalse();
 });
+
+test('deleting an unclaimed roster student records an admin audit log entry', function () {
+    $dean = User::factory()->create(['role' => 'dean']);
+    $entry = EnrolledStudent::query()->create([
+        'student_id' => '22-QC00888',
+        'first_name' => 'Maria',
+        'last_name' => 'Santos',
+    ]);
+
+    $this
+        ->actingAs($dean)
+        ->delete(route('dean.roster.destroy', $entry))
+        ->assertRedirect();
+
+    $this->assertDatabaseMissing('enrolled_students', [
+        'enrolled_student_id' => $entry->getKey(),
+    ]);
+
+    $this->assertDatabaseHas('admin_audit_logs', [
+        'admin_id' => $dean->user_id,
+        'action' => 'enrolled_students.deleted',
+        'target_type' => EnrolledStudent::class,
+        'target_id' => (string) $entry->getKey(),
+    ]);
+});
