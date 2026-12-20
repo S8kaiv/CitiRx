@@ -28,7 +28,7 @@ test('student name changes create a pending request while email updates immediat
             'first_name' => 'Test',
             'middle_name' => 'Middle',
             'last_name' => 'Student',
-            'email' => 'test@example.com',
+            'email' => 'test.student@gmail.com',
         ]);
 
     $response
@@ -46,7 +46,7 @@ test('student name changes create a pending request while email updates immediat
         ]);
 
     expect($user->email)
-        ->toBe('test@example.com');
+        ->toBe('test.student@gmail.com');
 
     /*
      * Changing the email should require
@@ -199,4 +199,46 @@ test('profile accurately describes account soft deletion as deactivation', funct
         ->assertSee('Deactivate Account')
         ->assertSee('may retain assessment, research, and audit records')
         ->assertDontSee('all of its resources and data will be permanently deleted');
+});
+
+test('profile update rejects disposable or blocked email domains', function () {
+    $user = User::factory()->create([
+        'email' => 'valid.student@gmail.com',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->from('/profile')
+        ->patch('/profile', [
+            'first_name' => $user->first_name,
+            'middle_name' => $user->middle_name,
+            'last_name' => $user->last_name,
+            'email' => 'burner@mailinator.com',
+        ]);
+
+    $response
+        ->assertSessionHasErrors('email')
+        ->assertRedirect('/profile');
+
+    expect($user->fresh()->email)->toBe('valid.student@gmail.com');
+});
+
+test('existing demo or legacy email can remain unchanged during profile update', function () {
+    $user = User::factory()->create([
+        'role' => 'admin',
+        'email' => 'demo-admin@citirx.test',
+    ]);
+
+    $this
+        ->actingAs($user)
+        ->patch('/profile', [
+            'first_name' => 'Updated',
+            'middle_name' => null,
+            'last_name' => 'Admin',
+            'email' => 'demo-admin@citirx.test',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/profile');
+
+    expect($user->fresh()->first_name)->toBe('Updated');
 });

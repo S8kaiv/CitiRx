@@ -105,16 +105,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(QuestionBookmark::class, 'user_id', 'user_id');
     }
 
-    public function pvpMatches(): HasMany
-    {
-        return $this->hasMany(PvpMatch::class, 'user_id', 'user_id');
-    }
-
-    public function surveyEvaluations(): HasMany
-    {
-        return $this->hasMany(IsoSurveyEvaluation::class, 'user_id', 'user_id');
-    }
-
     public function xpTransactions(): HasMany
     {
         return $this->hasMany(XpTransaction::class, 'user_id', 'user_id');

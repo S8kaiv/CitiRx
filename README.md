@@ -23,6 +23,24 @@ CitiRx is a role-based web application built for Pharmacy Licensure Examination 
 
 ---
 
+## Screenshots
+
+| Landing Page | Student Dashboard & Study Coach |
+|---|---|
+| ![CitiRx Landing Page](docs/screenshots/01-landing.png) | ![Student Dashboard](docs/screenshots/02-student-dashboard.png) |
+
+| Adaptive Practice / Assessment | Faculty & Dean Analytics |
+|---|---|
+| ![Assessment Mode](docs/screenshots/03-assessment.png) | ![Faculty and Dean Dashboard](docs/screenshots/04-faculty-dean.png) |
+
+| Admin Research Analytics & Audit Center |
+|---|
+| ![Admin Analytics](docs/screenshots/05-admin-analytics.png) |
+
+> Read the full engineering breakdown in the **[CitiRx Case Study](docs/CASE_STUDY.md)**.
+
+---
+
 ## Who Uses CitiRx?
 
 ### Student
@@ -40,16 +58,16 @@ CitiRx is a role-based web application built for Pharmacy Licensure Examination 
 - **Micro Pearls:** Author, bulk-import, and submit Micro Pearls for review.
 
 ### Dean
-- **Dedicated Workspace:** Split across **Dashboard**, **Students (+ Name Requests)**, **Cohorts**, **Interventions**, **Practice Questions**, **Research Reviews**, and **Form Editor**.
-- **Student Records:** Direct official student-name edits and approval/decline of student name-change requests.
+- **Dedicated Workspace:** Split across **Dashboard**, **Students (+ Name Requests)**, **Roster**, **Cohorts**, **Interventions**, **Practice Questions**, **Item Analysis**, **Research Reviews**, and **Form Editor**.
+- **Student Records & Enrollment:** Bulk-upload official enrolled student rosters (`.xlsx`/`.csv`), manage cohort class codes, edit official student names, and approve/decline student name-change requests.
 - **Research Form Governance:** Author Form A (60 items) and Form B (100 items) in-app, review blueprint alignment, and approve a complete version to **Validated** (or return it to **Draft** with notes).
-- **Clear Boundaries:** Account/role management, pilot-phase controls, research analytics, and form publication remain Administrator-only.
+- **Clear Boundaries:** Account/role management, research analytics, audit logs, system health, and form publication remain Administrator-only.
 
 ### Administrator
-- **User & Cohort Management:** Search, role-safe updates, audited manual email verification fallback, soft delete/restore, cohort creation/archiving, post-test windows, and audited bulk student cohort assignment.
+- **User, Roster & Cohort Management:** Search, role-safe updates, audited manual email verification fallback, soft delete/restore, official enrolled student roster imports, cohort creation/archiving, cohort class codes, post-test windows, and audited bulk student cohort assignment.
 - **Question Bank & Research Forms:** Question editing/locking, immutable Form A & Form B version lifecycle, readiness audits, and password-confirmed publication.
-- **Pilot Controls & Analytics:** Official pilot-phase locks, participant inclusion/exclusion/withdrawal (with audited bulk inclusion), descriptive statistics, MAE/RMSE, Wilcoxon signed-rank analysis, and multi-sheet Excel (`.xlsx`) export.
-- **Operations:** Micro Pearl publication scheduling, immutable audit logs with CSV export, and read-only System Health monitoring (`/admin/system-health`).
+- **Research Analytics:** Participant inclusion/exclusion/withdrawal (with audited bulk inclusion), descriptive statistics, MAE/RMSE, Wilcoxon signed-rank analysis, and multi-sheet Excel (`.xlsx`) export.
+- **Operations:** Micro Pearl publication workflows, immutable audit logs with CSV export, and read-only System Health monitoring (`/admin/system-health`).
 
 ---
 
@@ -198,4 +216,48 @@ CitiRx tracks **6 PhLE domains** and **20 competencies** totaling **100%**:
 ## How Research Forms & Readiness Work
 
 - **Strict separation of instruments:** Standard questions power Adaptive Practice, **Form A** (`pre_test_a`, 60 items — 10 per domain) is the diagnostic/pre-test, and **Form B** (`post_test_b`, 100 items / 100 minutes — provisional allocation `20, 15, 18, 15, 17, 15` across Domains 1–6) is the Mock Board/post-test.
-- **Immutable versions:** Published or previously served versions cannot be edited in place; changes require copying to a new Draft, completing all items (in-app or via **Question Bank → Import research CSV**), getting **Dean approval** (which moves it to **Validated**), and having
+- **Immutable versions:** Published or previously served versions cannot be edited in place; changes require copying to a new Draft, completing all items (in-app or via **Question Bank → Import research CSV**), getting **Dean approval** (which moves it to **Validated**), and having an **Administrator** publish it with password confirmation.
+- **Bayesian Knowledge Tracing (BKT) & Readiness:** Every diagnostic and adaptive practice response updates competency-level mastery (`P(L)`), weighted against the official PhLE Table of Specifications to compute an estimated board-readiness percentage (`0–100%`) and personalized Study Coach recommendations.
+
+---
+
+## Technology Stack
+
+- **Backend:** PHP 8.5, Laravel 13, Eloquent ORM, Service-oriented domain architecture (50 services, 36 models)
+- **Frontend:** Blade templates, Alpine.js 3, Tailwind CSS 3, Vite 8
+- **Database:** MySQL 8.4 (local & CI), TiDB Serverless over TLS (production)
+- **Imports / Exports & Mail:** OpenSpout (`.xlsx`/`.csv` roster, question, pearl, and analytics workbooks), Resend (transactional email)
+- **Quality & Testing:** Pest 5 (530+ feature & unit tests), Playwright browser tests, Laravel Pint, GitHub Actions CI
+- **Deployment:** Railway (web + scheduler worker)
+
+---
+
+## Developer & Deployment Reference
+
+### Key Engineering Decisions
+- **Database integrity:** Strict foreign keys (`restrictOnDelete` on historical/research tables) paired with `SoftDeletes` and PII anonymization on account deactivation so audit logs and research records remain intact.
+- **Security controls:** Role-based middleware (`student`, `faculty`, `dean`, `admin`, `research-editor`, `pearl-editor`), server-side resource ownership checks on every assessment/bookmark/import route, rate-limited spreadsheet uploads, email domain allow/blocklist enforcement, and `PreventAuthenticatedPageCaching` headers.
+- **CI/CD guardrails:** Every push/PR to `main` runs `composer audit --locked`, `vendor/bin/pint --test`, `npm run build`, `migrate:fresh`, Pest tests against MySQL 8.4, and headless Chromium browser tests.
+
+### Automated Tests & Code Style
+```bash
+# Run Pest feature & unit tests (requires `citirx_testing` MySQL database)
+php artisan test
+
+# Run browser tests (Playwright + Chromium)
+php vendor/bin/pest tests/Browser
+
+# Check formatting
+php vendor/bin/pint --test
+```
+
+### Production Deployment (Railway + TiDB)
+- **Pre-deploy command:** `sh railway/init-app.sh` (clears stale config and runs `php artisan migrate --force`)
+- **Scheduler worker:** `sh railway/run-scheduler.sh` (`php artisan schedule:work` for mock-board expiration, import pruning, model pruning, and heartbeat checks)
+- **Required production env vars:** `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `SESSION_SECURE_COOKIE=true`, `DB_*` + `MYSQL_ATTR_SSL_CA`, `MAIL_MAILER=resend`, `RESEND_API_KEY`
+
+---
+
+## Academic Use
+
+CitiRx was developed as an academic capstone and full-stack engineering project for Pharmacy Licensure Examination (PhLE) preparation. Question content, research-form blueprints, and study instruments must be reviewed and approved by qualified pharmacy faculty/deans before official academic or research deployment.

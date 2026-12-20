@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Cohort;
 use App\Models\EnrolledStudent;
+use App\Services\AdminAuditService;
 use App\Services\EnrolledStudentImportService;
 use App\Services\EnrolledStudentWorkbookExporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -102,15 +104,29 @@ class EnrolledStudentImportController extends Controller
             ->with('status', "{$count} official ".Str::plural('student', $count).' added to the roster. Students can now register using their Student Number and name.');
     }
 
-    public function destroy(EnrolledStudent $enrolledStudent): RedirectResponse
-    {
+    public function destroy(
+        Request $request,
+        EnrolledStudent $enrolledStudent,
+        AdminAuditService $audit,
+    ): RedirectResponse {
         if ($enrolledStudent->isClaimed()) {
             return back()->with('error', 'Claimed roster entries cannot be deleted because an account is already linked.');
         }
 
-        $enrolledStudent->delete();
+        $studentId = $enrolledStudent->student_id;
 
-        return back()->with('status', "Removed {$enrolledStudent->student_id} from the official roster.");
+        DB::transaction(function () use ($request, $enrolledStudent, $audit): void {
+            $audit->record($request->user(), 'enrolled_students.deleted', $enrolledStudent, [
+                'student_id' => ['old' => $enrolledStudent->student_id, 'new' => null],
+                'first_name' => ['old' => $enrolledStudent->first_name, 'new' => null],
+                'last_name' => ['old' => $enrolledStudent->last_name, 'new' => null],
+                'cohort_id' => ['old' => $enrolledStudent->cohort_id, 'new' => null],
+            ]);
+
+            $enrolledStudent->delete();
+        });
+
+        return back()->with('status', "Removed {$studentId} from the official roster.");
     }
 
     private function routePrefix(Request $request): string

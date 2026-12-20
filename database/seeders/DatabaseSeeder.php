@@ -15,7 +15,6 @@ class DatabaseSeeder extends Seeder
             BadgeSeeder::class,
             TosSeeder::class,
             QuestionSeeder::class,
-            SurveyItemSeeder::class,
             UserSeeder::class,   // last — depends on cohort + level
         ]);
         if (app()->environment('local', 'testing')) {
