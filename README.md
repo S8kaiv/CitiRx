@@ -23,6 +23,24 @@ CitiRx is a role-based web application built for Pharmacy Licensure Examination 
 
 ---
 
+## Screenshots
+
+| Landing Page | Student Dashboard & Study Coach |
+|---|---|
+| ![CitiRx Landing Page](docs/screenshots/01-landing.png) | ![Student Dashboard](docs/screenshots/02-student-dashboard.png) |
+
+| Adaptive Practice / Assessment | Faculty & Dean Analytics |
+|---|---|
+| ![Assessment Mode](docs/screenshots/03-assessment.png) | ![Faculty and Dean Dashboard](docs/screenshots/04-faculty-dean.png) |
+
+| Admin Research Analytics & Audit Center |
+|---|
+| ![Admin Analytics](docs/screenshots/05-admin-analytics.png) |
+
+> Read the full engineering breakdown in the **[CitiRx Case Study](docs/CASE_STUDY.md)**.
+
+---
+
 ## Who Uses CitiRx?
 
 ### Student
