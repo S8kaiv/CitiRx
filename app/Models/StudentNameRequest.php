@@ -10,9 +10,22 @@ class StudentNameRequest extends Model
 {
     use HasUuids;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'user_id',
+        'pending_user_id',
+        'original_names',
+        'requested_names',
+        'status',
+        'decided_by',
+        'decision_note',
+        'decided_at',
+    ];
 
-    protected $casts = ['original_names' => 'array', 'requested_names' => 'array', 'decided_at' => 'datetime'];
+    protected $casts = [
+        'original_names' => 'array',
+        'requested_names' => 'array',
+        'decided_at' => 'datetime',
+    ];
 
     public function requestedFullName(): string
     {

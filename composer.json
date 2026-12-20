@@ -1,11 +1,15 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "s8kaiv/citirx",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Adaptive learning and predictive board-readiness platform for Pharmacy Licensure Examination (PhLE) reviewees.",
     "keywords": [
         "laravel",
-        "framework"
+        "pharmacy",
+        "phle",
+        "adaptive-learning",
+        "bkt",
+        "education"
     ],
     "license": "MIT",
     "require": {

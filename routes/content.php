@@ -17,7 +17,7 @@ Route::middleware(['auth', 'verified', 'pearl-editor'])
             Route::get('/create', 'create')->name('create');
             Route::get('/template', 'template')->name('template');
             Route::get('/workbook', 'workbook')->name('workbook');
-            Route::post('/preview', 'preview')->name('preview');
+            Route::post('/preview', 'preview')->middleware('throttle:10,1')->name('preview');
             Route::get('/{import}', 'show')->whereUuid('import')->name('show');
             Route::post('/{import}/commit', 'commit')->whereUuid('import')->name('commit');
             Route::delete('/{import}', 'destroy')->whereUuid('import')->name('destroy');

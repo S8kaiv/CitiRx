@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Http\Requests\Auth\RegisterUserRequest;
 use App\Models\User;
+use App\Rules\AcceptableEmailDomain;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,25 +16,29 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        $currentEmail = mb_strtolower((string) $this->user()?->email);
+        $submittedEmail = mb_strtolower(trim((string) $this->input('email')));
+        $emailChanged = $submittedEmail !== '' && $submittedEmail !== $currentEmail;
+
         return [
             'first_name' => [
                 'required',
                 'string',
-                'max:255',
+                'max:100',
                 'regex:'.RegisterUserRequest::NAME_REGEX,
             ],
 
             'middle_name' => [
                 'nullable',
                 'string',
-                'max:255',
+                'max:100',
                 'regex:'.RegisterUserRequest::NAME_REGEX,
             ],
 
             'last_name' => [
                 'required',
                 'string',
-                'max:255',
+                'max:100',
                 'regex:'.RegisterUserRequest::NAME_REGEX,
             ],
 
@@ -41,8 +46,9 @@ class ProfileUpdateRequest extends FormRequest
                 'required',
                 'string',
                 'lowercase',
-                'email',
+                'email:rfc',
                 'max:255',
+                Rule::when($emailChanged, [new AcceptableEmailDomain]),
                 Rule::unique(User::class)->ignore($this->user()),
             ],
         ];

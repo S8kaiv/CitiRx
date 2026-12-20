@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class AssessmentSession extends Model
 {
@@ -72,11 +71,6 @@ class AssessmentSession extends Model
     public function telemetryLogs(): HasMany
     {
         return $this->hasMany(ResponseTelemetryLog::class, 'session_id', 'session_id');
-    }
-
-    public function pvpMatch(): HasOne
-    {
-        return $this->hasOne(PvpMatch::class, 'session_id', 'session_id');
     }
 
     public function domainFilter(): BelongsTo
